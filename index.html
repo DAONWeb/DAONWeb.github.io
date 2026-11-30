@@ -367,6 +367,12 @@ table.stat td.bad{color:var(--ng);font-weight:700}
 .iqcard .no{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700;font-size:15px}
 .iqcard .meta{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iqcard .go{font-size:12px;color:var(--accent);font-weight:700}
+.iqcard .q{font-size:12px;font-family:var(--font-mono);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iqcard.s-none{border-left-color:var(--line)}.iqcard.s-ok{border-left-color:var(--ok)}.iqcard.s-ng{border-left-color:var(--ng);background:color-mix(in srgb,var(--ng-bg) 45%,var(--surface))}
+#v-iqc .pill:not(.ok):not(.ng){background:var(--sunk);color:var(--muted)}
+.iqfields{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.iqcard .no>.mono{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iqcard .no>.row{flex-wrap:nowrap;flex:none}
+.iqseg{grid-template-columns:1fr 1fr 1fr}.iqseg button{font-size:13px}
 .okt{color:var(--ok)}.ngt{color:var(--ng)}
 .iqitems{display:grid;gap:10px}
 .iqitem{display:grid;grid-template-columns:120px minmax(0,1fr) 150px;gap:12px;align-items:center;border:1px solid var(--line);border-left:6px solid var(--line);border-radius:var(--r);padding:8px;background:var(--surface)}
@@ -688,9 +694,14 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
   <!-- ===== 입고검사: 검사 등록 (품번 고르기) ===== -->
   <section class="view" id="v-iqc" hidden>
     <div class="panel">
+      <div class="fields iqfields">
+        <div class="field"><span class="label">입고일</span><div class="tin"><input type="date" id="iq-date"><button type="button" id="iq-today">오늘</button></div></div>
+        <div class="field"><span class="label">보기</span><div class="seg iqseg" id="iq-show"></div></div>
+        <label class="field"><span class="label">품번 · 품명 · 공급처 찾기</span><input id="iq-q" placeholder="예: 88196 또는 공급처 이름" autocomplete="off"></label>
+      </div>
       <div class="chips" id="iq-types"></div>
-      <label class="field"><span class="label">품번 · 품명 · 공급처 찾기</span><input id="iq-q" placeholder="예: 88196 또는 공급처 이름" autocomplete="off"></label>
-      <div class="progress">입고된 품번을 누르면 그 유형의 외관검사 체크시트가 열립니다.</div>
+      <div class="sumline" id="iq-daysum"></div>
+      <div class="progress">입고된 품번을 누르면 체크시트가 열립니다. <span class="pill">미검사</span> <span class="pill ok">OK</span> <span class="pill ng">NG</span> — 고른 입고일 기준으로 매일 새로 표시됩니다.</div>
     </div>
     <div class="iqgrid" id="iq-plist"></div>
   </section>
@@ -960,7 +971,7 @@ function tick(){const d=now();$("#clock").textContent=`${fmtDate(d)} ${fmtTime(d
 
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#lg-err").textContent="";$("#lg-btn").disabled=true;
   try{await st.api.login(toLoginEmail($("#lg-email").value),$("#lg-pw").value)}catch(err){$("#lg-err").textContent=st.api.errText(err)}$("#lg-btn").disabled=false});
-$("#logout").addEventListener("click",()=>{stopCam();history.replaceState(null,"",location.pathname+location.search+"#home");wl.edit=null;st.weldStarted=false;if(iq.unsub){iq.unsub();iq.unsub=null}iq.started=false;iq.month="";iq.edit=null;st.api.logout()});
+$("#logout").addEventListener("click",()=>{stopCam();history.replaceState(null,"",location.pathname+location.search+"#home");wl.edit=null;st.weldStarted=false;if(iq.unsub){iq.unsub();iq.unsub=null}if(iq.unsubDay){iq.unsubDay();iq.unsubDay=null}iq.dayMonth="";iq.started=false;iq.month="";iq.edit=null;st.api.logout()});
 $("#homeBtn").addEventListener("click",()=>{location.hash="#home"});
 
 /* ---------------- 구글 드라이브 사진 저장 ---------------- */
@@ -2169,48 +2180,66 @@ const iqcTypeName=id=>(iqcType(id)||{}).name||id||"-";
 const iqcTypePill=id=>`<span class="tpill ${({ecu:"a",harness:"e",motor:"w"})[id]||"n"}">${esc(iqcTypeName(id))}</span>`;
 function normIqcType(v){v=String(v||"").replace(/\s+/g,"").toLowerCase();if(!v)return"";if(/ecu|컨트롤|제어/.test(v))return"ecu";if(/하네스|harness|와이어|wiring|w\/h/.test(v))return"harness";if(/모터|motor|액추|actu/.test(v))return"motor";return""}
 const iqcKey=p=>p.type+"\u0001"+p.partNo+"\u0001"+(p.supplier||"");
-const iq={parts:[],recs:[],month:"",unsub:null,started:false,filter:"",q:"",edit:null,saving:false,armBack:0,partImport:null};
+const iq={parts:[],recs:[],month:"",unsub:null,started:false,filter:"",show:"",q:"",date:"",dayRecs:[],dayMonth:"",unsubDay:null,edit:null,saving:false,armBack:0,partImport:null};
 
 function iqcStart(){
   if(iq.started||!st.user)return;iq.started=true;
   st.api.watchIqcParts(list=>{iq.parts=(list||[]).slice().sort((a,b)=>IQC_TYPES.findIndex(t=>t.id===a.type)-IQC_TYPES.findIndex(t=>t.id===b.type)||a.partNo.localeCompare(b.partNo)||(a.supplier||"").localeCompare(b.supplier||""));renderIqcPick();renderIqcParts();renderIqcFilters()},e=>showBanner("입고검사 품번을 불러오지 못했습니다: "+st.api.errText(e)));
   if(!$("#iq-month").value)$("#iq-month").value=fmtDate(now()).slice(0,7);
-  iqcWatchMonth();
+  iq.date=fmtDate(now());$("#iq-date").value=iq.date;
+  iqcWatchDay();iqcWatchMonth();
 }
 function iqcWatchMonth(){
   const M=$("#iq-month").value||fmtDate(now()).slice(0,7);if(M===iq.month&&iq.unsub)return;
   if(iq.unsub)iq.unsub();iq.month=M;iq.recs=[];renderIqcList();
-  iq.unsub=st.api.watchIqcMonth(M,list=>{iq.recs=list;renderIqcList();renderIqcPick()},e=>showBanner("입고검사 기록을 불러오지 못했습니다: "+st.api.errText(e)));
+  iq.unsub=st.api.watchIqcMonth(M,list=>{iq.recs=list;renderIqcList()},e=>showBanner("입고검사 기록을 불러오지 못했습니다: "+st.api.errText(e)));
 }
+/* 검사 등록 화면(날짜별 현황)은 검사 기록 탭과 따로, 고른 날짜가 속한 달의 기록을 실시간으로 받음 */
+function iqcWatchDay(){
+  if(!iq.date||!st.api)return;const M=iq.date.slice(0,7);
+  if(M===iq.dayMonth&&iq.unsubDay){renderIqcPick();return}
+  if(iq.unsubDay)iq.unsubDay();iq.dayMonth=M;iq.dayRecs=[];renderIqcPick();
+  iq.unsubDay=st.api.watchIqcMonth(M,list=>{iq.dayRecs=list;renderIqcPick()},e=>showBanner("입고검사 기록을 불러오지 못했습니다: "+st.api.errText(e)));
+}
+const iqcDay=()=>iq.dayRecs.filter(r=>r.recvDate===iq.date);
 function renderHomeIqc(){
-  const el=$("#homeIqc");if(!el)return;const cur=fmtDate(now()).slice(0,7);
-  if(iq.month!==cur){el.innerHTML=`<span>품번 ${iq.parts.length}개 등록</span>`;return}
-  const today=fmtDate(now()),n=iq.recs.filter(r=>r.inspDate===today).length,ng=iq.recs.filter(r=>r.result==="NG").length;
-  el.innerHTML=`<span>오늘 ${n}건 · 이번 달 ${iq.recs.length}건</span>${ng?`<span class="pill ng">NG ${ng}</span>`:""}`;
+  const el=$("#homeIqc");if(!el)return;if(!iq.date){el.textContent="";return}
+  const rs=iqcDay(),done=new Set(rs.map(iqcKey)).size,ng=rs.filter(r=>r.result==="NG").length;
+  el.innerHTML=`<span>${esc(iq.date.slice(5).replace("-","/"))} 입고</span>${rs.length?`<span class="pill ok">검사 ${rs.length}건</span>${ng?`<span class="pill ng">NG ${ng}</span>`:""}<span>품번 ${done}/${iq.parts.length}</span>`:`<span>검사한 품번 없음</span>`}`;
 }
 
-/* ---------- 검사 등록: 품번 고르기 ---------- */
+/* ---------- 검사 등록: 날짜별 품번 현황 ---------- */
 function renderIqcPick(){
   renderHomeIqc();
-  const box=$("#iq-plist");if(!box)return;
+  const box=$("#iq-plist");if(!box||!iq.date)return;
+  const rs=iqcDay(),by={};rs.forEach(r=>{const k=iqcKey(r);(by[k]=by[k]||[]).push(r)});
+  const st0=p=>{const x=by[iqcKey(p)];return !x?"none":x.some(r=>r.result==="NG")?"ng":"ok"};
+  const inType=p=>!iq.filter||p.type===iq.filter;
   const segs=[["","전체"]].concat(IQC_TYPES.map(t=>[t.id,t.name]));
-  $("#iq-types").innerHTML=segs.map(([id,nm])=>{const n=id?iq.parts.filter(p=>p.type===id).length:iq.parts.length;return `<button type="button" class="chip${iq.filter===id?" on":""}" data-iqt="${id}" aria-pressed="${iq.filter===id}">${esc(nm)} <span class="mono">${n}</span></button>`}).join("");
+  $("#iq-types").innerHTML=segs.map(([id,nm])=>{const ps=iq.parts.filter(p=>!id||p.type===id),d=ps.filter(p=>by[iqcKey(p)]).length;return `<button type="button" class="chip${iq.filter===id?" on":""}" data-iqt="${id}" aria-pressed="${iq.filter===id}">${esc(nm)} <span class="mono">${d?d+"/":""}${ps.length}</span></button>`}).join("");
+  const tp=iq.parts.filter(inType),nDone=tp.filter(p=>by[iqcKey(p)]).length,nNg=tp.filter(p=>st0(p)==="ng").length;
+  $("#iq-show").innerHTML=[["","전체",tp.length],["done","검사함",nDone],["none","미검사",tp.length-nDone]].map(([id,nm,n])=>`<button type="button" data-iqs="${id}" aria-pressed="${iq.show===id}">${nm} <span class="mono">${n}</span></button>`).join("");
+  const nRec=rs.filter(r=>inType(r)).length,qty=rs.filter(r=>inType(r)).reduce((n,r)=>n+(r.qty||0),0);
+  $("#iq-daysum").innerHTML=`<span>${esc(iq.date)} 입고</span><span><b>${nRec}</b>건 검사</span><span><b style="color:var(--ok)">${nDone-nNg}</b>품번 OK</span><span><b style="color:${nNg?"var(--ng)":"inherit"}">${nNg}</b>품번 NG</span><span><b>${fmtN(qty)}</b>EA 입고</span>`;
   const q=iq.q.trim().toUpperCase();
-  const list=iq.parts.filter(p=>(!iq.filter||p.type===iq.filter)&&(!q||(p.partNo+" "+(p.name||"")+" "+(p.supplier||"")).toUpperCase().includes(q)));
+  const list=tp.filter(p=>(!q||(p.partNo+" "+(p.name||"")+" "+(p.supplier||"")).toUpperCase().includes(q))&&(!iq.show||(iq.show==="done")===!!by[iqcKey(p)]));
   if(!iq.parts.length){box.innerHTML=`<div class="panel empty">등록된 전장품 품번이 없습니다. ${st.admin?"<b>품번 관리</b> 탭에서 엑셀로 품번을 올리세요.":"관리자에게 품번 등록을 요청하세요."}</div>`;return}
-  if(!list.length){box.innerHTML=`<div class="panel empty">조건에 맞는 품번이 없습니다.</div>`;return}
-  const last={};iq.recs.forEach(r=>{const k=iqcKey(r);if(!last[k]||r.recvDate>last[k].recvDate)last[k]=r});
-  box.innerHTML=list.map(p=>{const k=iqcKey(p),l=last[k];
-    return `<button type="button" class="iqcard" data-iqp="${esc(k)}"><span class="no"><span class="mono">${esc(p.partNo)}</span>${iqcTypePill(p.type)}</span><span class="meta">${esc(p.name||"품명 없음")}</span><span class="meta">공급처 ${esc(p.supplier||"-")}</span>${l?`<span class="meta">최근 입고 ${esc(l.recvDate.slice(5))} · <b class="${l.result==="NG"?"ngt":"okt"}">${l.result}</b></span>`:`<span class="go">눌러서 검사 등록</span>`}</button>`}).join("");
+  if(!list.length){box.innerHTML=`<div class="panel empty">${iq.show==="done"?"이 날짜에 검사한 품번이 없습니다.":iq.show==="none"?"이 날짜에 모든 품번을 검사했습니다.":"조건에 맞는 품번이 없습니다."}</div>`;return}
+  box.innerHTML=list.map(p=>{const k=iqcKey(p),x=by[k],s=st0(p);
+    const info=x?`<span class="q">${x.length>1?`${x.length}건 · `:""}입고 ${fmtN(x.reduce((n,r)=>n+(r.qty||0),0))}EA${x.some(r=>r.lot)?` · LOT ${esc(x.map(r=>r.lot).filter(Boolean).join(", "))}`:""}</span><span class="go">${esc(x.map(r=>r.inspector).filter((v,i,a)=>v&&a.indexOf(v)===i).join(", "))} · 눌러서 추가 검사</span>`:`<span class="go">눌러서 검사 등록</span>`;
+    return `<button type="button" class="iqcard s-${s}" data-iqp="${esc(k)}"><span class="no"><span class="mono">${esc(p.partNo)}</span><span class="row" style="gap:4px">${iqcTypePill(p.type)}<span class="pill ${s==="none"?"":s}">${s==="none"?"미검사":s==="ng"?"NG":"OK"}</span></span></span><span class="meta">${esc(p.name||"품명 없음")} · ${esc(p.supplier||"-")}</span>${info}</button>`}).join("");
 }
 $("#iq-types").addEventListener("click",e=>{const b=e.target.closest("[data-iqt]");if(!b)return;iq.filter=b.dataset.iqt;ls.set("iq.type",iq.filter);renderIqcPick()});
+$("#iq-show").addEventListener("click",e=>{const b=e.target.closest("[data-iqs]");if(!b)return;iq.show=b.dataset.iqs;renderIqcPick()});
 $("#iq-q").addEventListener("input",e=>{iq.q=e.target.value;renderIqcPick()});
+$("#iq-date").addEventListener("change",e=>{if(!e.target.value)return;iq.date=e.target.value;iqcWatchDay()});
+$("#iq-today").addEventListener("click",()=>{iq.date=fmtDate(now());$("#iq-date").value=iq.date;iqcWatchDay()});
 $("#iq-plist").addEventListener("click",e=>{const b=e.target.closest("[data-iqp]");if(!b)return;const p=iq.parts.find(x=>iqcKey(x)===b.dataset.iqp);if(p)openIqc(p)});
 
 /* ---------- 검사 등록: 체크시트 ---------- */
 function openIqc(p){
   const T=iqcType(p.type);if(!T){toast("유형이 맞지 않는 품번입니다");return}
-  iq.edit={part:p,recvDate:fmtDate(now()),qty:"",lot:"",inspector:ls.get("iq.inspector")||$("#f-inspector").value.trim()||userName(),items:T.items.map(()=>""),ngNote:"",_dirty:false};
+  iq.edit={part:p,recvDate:iq.date||fmtDate(now()),qty:"",lot:"",inspector:ls.get("iq.inspector")||$("#f-inspector").value.trim()||userName(),items:T.items.map(()=>""),ngNote:"",_dirty:false};
   iq.armBack=0;location.hash="#iqc-edit";
 }
 function renderIqcEdit(){
@@ -2288,7 +2317,7 @@ function renderIqcFilters(){
 function iqcFiltered(){const T=$("#iq-ftype").value,S=$("#iq-sup").value,R=$("#iq-res").value;
   return iq.recs.filter(r=>(!T||r.type===T)&&(!S||r.supplier===S)&&(!R||r.result===R)).sort((a,b)=>a.recvDate<b.recvDate?1:a.recvDate>b.recvDate?-1:(b.createdAtMs||0)-(a.createdAtMs||0))}
 function renderIqcList(){
-  renderHomeIqc();renderIqcFilters();
+  renderIqcFilters();
   const box=$("#iq-table");if(!box)return;const rows=iqcFiltered(),ng=rows.filter(r=>r.result==="NG").length,qty=rows.reduce((n,r)=>n+(r.qty||0),0);
   $("#iq-sum").innerHTML=`<span><b>${rows.length}</b>건</span><span><b>${rows.length-ng}</b>OK</span><span><b style="color:${ng?"var(--ng)":"inherit"}">${ng}</b>NG</span><span><b>${fmtN(qty)}</b>EA 입고</span>`;
   $("#iq-xlsx").disabled=!rows.length;
@@ -2443,7 +2472,7 @@ function route(){
   document.querySelectorAll("nav.tabs a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===tabV?"page":"false"));
   if(v==="wl-edit")renderWlEdit();
   if(v==="iqc-edit"){setIqcStatus("");renderIqcEdit()}
-  if(v==="iqc"){iq.filter=ls.get("iq.type")||iq.filter;renderIqcPick()}
+  if(v==="iqc"){iq.filter=ls.get("iq.type")||iq.filter;iqcWatchDay();renderIqcPick()}
   if(v==="iqc-list"){iqcWatchMonth();renderIqcList()}
   if(v==="iqc-parts")renderIqcParts();
   if(v==="wl"){watchWlDay();renderBoard()}
