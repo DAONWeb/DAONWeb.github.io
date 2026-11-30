@@ -375,11 +375,11 @@ table.stat td.bad{color:var(--ng);font-weight:700}
 .iqseg{grid-template-columns:1fr 1fr 1fr}.iqseg button{font-size:13px}
 .okt{color:var(--ok)}.ngt{color:var(--ng)}
 .iqitems{display:grid;gap:10px}
-.iqitem{display:grid;grid-template-columns:120px minmax(0,1fr) 150px;gap:12px;align-items:center;border:1px solid var(--line);border-left:6px solid var(--line);border-radius:var(--r);padding:8px;background:var(--surface)}
+.iqitem{display:grid;grid-template-columns:200px minmax(0,1fr) 150px;gap:12px;align-items:center;border:1px solid var(--line);border-left:6px solid var(--line);border-radius:var(--r);padding:8px;background:var(--surface)}
 .iqitem.ok{border-left-color:var(--ok)}.iqitem.ng{border-left-color:var(--ng);background:color-mix(in srgb,var(--ng-bg) 50%,var(--surface))}
 .iqitem.miss{border-color:var(--ng);box-shadow:0 0 0 2px color-mix(in srgb,var(--ng) 35%,transparent)}
-.iqrefs{display:flex;gap:6px;width:180px}
-.iqref{position:relative;border:1px solid var(--line);border-radius:6px;padding:0;background:#fff;flex:1 1 0;min-width:0;height:84px;overflow:hidden;display:grid;place-items:center}
+.iqrefs{display:flex;gap:6px;width:100%;min-width:0}
+.iqref{position:relative;border:1px solid var(--line);border-radius:6px;padding:0;background:#fff;flex:1 1 0;min-width:0;height:90px;overflow:hidden;display:grid;place-items:center}
 .iqref img{width:100%;height:100%;object-fit:contain}
 .iqref .cap{position:absolute;left:0;top:0;font-size:10px;font-weight:700;padding:1px 6px;border-radius:0 0 6px 0;color:#fff;background:#1f7ad1}
 .iqref.bad .cap{background:#c62b2b}
@@ -412,7 +412,7 @@ table.iqtab tr[data-iqr]{cursor:pointer}table.iqtab tr[data-iqr]:hover td{backgr
 table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparent)}
 #iq-parts .btn{white-space:nowrap;flex:none}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 1px}.dot.o{background:var(--ok)}.dot.n{background:var(--ng)}
-@media (max-width:560px){.iqitem{grid-template-columns:120px minmax(0,1fr);row-gap:8px}.iqrefs{width:120px}.iqref{height:64px}.iqv{grid-column:1/-1}.simg .pic{height:100px}}
+@media (max-width:560px){.iqitem{grid-template-columns:minmax(0,1fr);row-gap:8px}.iqref{height:110px;flex:0 1 160px}.iqv{grid-column:1/-1}.simg .pic{height:100px}}
 </style>
 <!-- 설정 없음 -->
 <div class="wrap" id="v-setup" hidden>
