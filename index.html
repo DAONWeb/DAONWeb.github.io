@@ -483,7 +483,7 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
       </a>
       <a class="menu-card" href="#iqc">
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/><path d="M8 14l2 2 4-4" stroke-width="2.4"/></svg></span>
-        <span><b>전장품 입고검사</b><span class="d">ECU · 하네스 · 모터 외관검사 체크시트, 입고 기록</span><span class="st" id="homeIqc"></span></span>
+        <span><b>전장품 입고검사</b><span class="d">ECU · 와이어링 · 모터 외관검사 체크시트, 입고 기록</span><span class="st" id="homeIqc"></span></span>
         <span class="arrow">›</span>
       </a>
     </div>
@@ -713,7 +713,7 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
     <div class="panel">
       <div class="fields">
         <label class="field"><span class="label">월 (입고일 기준)</span><input type="month" id="iq-month"></label>
-        <label class="field"><span class="label">유형</span><select id="iq-ftype"><option value="">전체 유형</option><option value="ecu">ECU</option><option value="harness">와이어링 하네스</option><option value="motor">모터</option></select></label>
+        <label class="field"><span class="label">유형</span><select id="iq-ftype"><option value="">전체 유형</option><option value="ecu">ECU</option><option value="harness">와이어링</option><option value="motor">모터</option></select></label>
         <label class="field"><span class="label">공급처</span><select id="iq-sup"><option value="">전체 공급처</option></select></label>
         <label class="field"><span class="label">판정</span><select id="iq-res"><option value="">OK · NG 전체</option><option value="OK">OK</option><option value="NG">NG</option></select></label>
       </div>
@@ -738,7 +738,7 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
       <h2>엑셀로 품번 한 번에 등록</h2>
       <div class="progress">양식 한 장에 <b>유형 · 품번 · 품명 · 공급처</b>를 적어 올리면 입고검사 품번이 한 번에 저장됩니다.</div>
       <ul class="progress" style="margin:0;padding-left:18px">
-        <li>유형은 <b>ECU</b>, <b>하네스</b>, <b>모터</b> 중 하나로 적습니다. 유형·공급처 칸이 비어 있으면 위 줄 값으로 봅니다.</li>
+        <li>유형은 <b>ECU</b>, <b>와이어링</b>, <b>모터</b> 중 하나로 적습니다. 유형·공급처 칸이 비어 있으면 위 줄 값으로 봅니다.</li>
         <li>같은 품번이라도 공급처가 다르면 따로 등록됩니다.</li>
         <li>기본은 파일에 있는 품번만 추가·수정하고 나머지는 그대로 둡니다.</li>
       </ul>
@@ -749,7 +749,7 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
     <div class="panel" id="iqAdd" hidden>
       <h2>품번 추가</h2>
       <div class="fields">
-        <label class="field"><span class="label">유형</span><select id="iqa-type"><option value="ecu">ECU</option><option value="harness">와이어링 하네스</option><option value="motor">모터</option></select></label>
+        <label class="field"><span class="label">유형</span><select id="iqa-type"><option value="ecu">ECU</option><option value="harness">와이어링</option><option value="motor">모터</option></select></label>
         <label class="field"><span class="label">품번</span><input id="iqa-no" class="mono" autocapitalize="characters" placeholder="예: 88196-3X500"></label>
         <label class="field"><span class="label">품명</span><input id="iqa-name" placeholder="예: MD UNIT ASSY"></label>
         <label class="field"><span class="label">공급처</span><input id="iqa-sup" placeholder="공급처 이름"></label>
@@ -2147,7 +2147,7 @@ const armT={};function confirmArm(k){if(armT[k]&&Date.now()-armT[k]<4000){armT[k
 
 /* =========================================================
    전장품 입고검사 (외관검사 기록)
-   - 유형 3가지(ECU / 와이어링 하네스 / 모터), 유형마다 외관검사 기준서 항목
+   - 유형 3가지(ECU / 와이어링 / 모터), 유형마다 외관검사 기준서 항목
    - 품번 목록: settings/iqcParts.list = [{type, partNo, name, supplier}]
    - 검사 기록: iqc/{자동ID} (입고일·수량·항목별 OK/NG·종합판정)
    ========================================================= */
@@ -2156,7 +2156,7 @@ const IQC_TYPES=[
   {id:"ecu",name:"ECU",items:[
     ["스크레치 불량","케이스 스크레치 없을 것"],["Locking부 깨짐","Locking부 깨짐 없을 것"],["조립 미체결","조립 미체결 없을 것"],["라벨 역부착","라벨 역부착 없을 것"],
     ["BURR","BURR 없을 것"],["라벨 찢어짐","라벨 찢어짐 없을 것"],["라벨 틀어짐","라벨 틀어짐 없을 것"],["바코드 틀어짐","바코드 틀어짐 없을 것"]]},
-  {id:"harness",name:"와이어링 하네스",items:[
+  {id:"harness",name:"와이어링",items:[
     ["단자 밀림","단자 밀림 없을 것"],["MALE 단자 휨","MALE 단자 휨 없을 것"],["밴드케이블 이종·누락","밴드케이블 이종 & 누락 없을 것"],["클립 이종·누락","클립 이종 & 누락 없을 것"],
     ["테이핑 누락·전선 노출","테이핑 누락 / 전선 노출 없을 것"],["편물패드 들뜸","편물패드 들뜸 없을 것"],["커넥터 외관","미성형, 파손, 변형(눌림, 찍힘 外) 없을 것"],["전선 피복 손상","전선 피복 / 편물패드(외장재) 손상 없을 것"]]},
   {id:"motor",name:"모터",items:[
@@ -2376,7 +2376,7 @@ function rowsToIqc(rows){
   const out=new Map(),errs=[];let curT="",curS="";
   rows.slice(start).forEach((r,ri)=>{const rowNo=start+ri+1,T0=g(r,"type"),P=normPart(g(r,"part")),N=g(r,"name"),S0=g(r,"sup");
     if(!T0&&!P&&!N&&!S0)return;
-    if(T0){const t=normIqcType(T0);if(!t){errs.push(`${rowNo}행: 유형 "${T0}" 모름 (ECU·하네스·모터)`);curT="";return}curT=t}
+    if(T0){const t=normIqcType(T0);if(!t){errs.push(`${rowNo}행: 유형 "${T0}" 모름 (ECU·와이어링·모터)`);curT="";return}curT=t}
     if(S0)curS=S0;
     if(!P){errs.push(`${rowNo}행: 품번 없음`);return}
     if(!curT){errs.push(`${rowNo}행 ${P}: 유형 없음`);return}
@@ -2413,11 +2413,11 @@ $("#iq-tpl").addEventListener("click",async()=>{
   if(!window.ExcelJS){toast("엑셀 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도하세요");return}
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("전장품 품번");
   ws.columns=[{width:16},{width:20},{width:26},{width:20},{width:56}];
-  ["유형","품번","품명","공급처","(참고) 유형: ECU / 하네스 / 모터 · 빈 유형·공급처 칸은 위 줄 값"].forEach((h,i)=>{const c=ws.getCell(1,i+1);c.value=h;c.font={bold:true};if(i<4)c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFE8ECF0"}}});
+  ["유형","품번","품명","공급처","(참고) 유형: ECU / 와이어링 / 모터 · 빈 유형·공급처 칸은 위 줄 값"].forEach((h,i)=>{const c=ws.getCell(1,i+1);c.value=h;c.font={bold:true};if(i<4)c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFE8ECF0"}}});
   const rows=iq.parts.map(p=>[iqcTypeName(p.type),p.partNo,p.name||"",p.supplier||""]),sample=!rows.length;
-  if(sample)rows.push(["ECU","88196-3X500","MD UNIT ASSY FRT CUSH WARMER","광진윈텍"],["하네스","88960-AA000","WIRING HARNESS-SEAT","OO전장"],["모터","88582-L1000","MOTOR ASSY-SLIDE","OO모터"]);
+  if(sample)rows.push(["ECU","88196-3X500","MD UNIT ASSY FRT CUSH WARMER","광진윈텍"],["와이어링","88960-AA000","WIRING HARNESS-SEAT","OO전장"],["모터","88582-L1000","MOTOR ASSY-SLIDE","OO모터"]);
   rows.forEach((r,i)=>r.forEach((v,j)=>{if(v!=="")ws.getCell(i+2,j+1).value=v}));
-  for(let r=2;r<=Math.max(rows.length+1,300);r++)ws.getCell(r,1).dataValidation={type:"list",allowBlank:true,formulae:['"ECU,하네스,모터"']};
+  for(let r=2;r<=Math.max(rows.length+1,300);r++)ws.getCell(r,1).dataValidation={type:"list",allowBlank:true,formulae:['"ECU,와이어링,모터"']};
   ws.views=[{state:"frozen",ySplit:1}];
   try{await downloadWb(wb,"전장품_입고검사_품번_양식.xlsx");toast(sample?"양식을 내려받았습니다 (예시 줄은 지우고 쓰세요)":"현재 등록 내용을 내려받았습니다")}catch(err){toast("양식을 만들지 못했습니다: "+(err.message||err))}
 });
