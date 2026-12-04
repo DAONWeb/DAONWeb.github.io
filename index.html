@@ -265,6 +265,9 @@ table.stat td.bad{color:var(--ng);font-weight:700}
 .tpill.a{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
 .tpill.e{color:var(--warn);background:var(--warn-bg)}
 .tpill.n{color:var(--muted);border:1px dashed var(--line)}
+.tpill.t1,.tpill.t2,.tpill.t3,.tpill.t4,.tpill.t5,.tpill.t6,.tpill.t7{color:var(--tc);background:color-mix(in srgb,var(--tc) 13%,transparent)}
+.tpill.t1{--tc:#0f766e}.tpill.t2{--tc:#6d28d9}.tpill.t3{--tc:#c2410c}.tpill.t4{--tc:#0369a1}.tpill.t5{--tc:#4d7c0f}.tpill.t6{--tc:#be185d}.tpill.t7{--tc:#475569}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tpill.t1,:root:not([data-theme="light"]) .tpill.t2,:root:not([data-theme="light"]) .tpill.t3,:root:not([data-theme="light"]) .tpill.t4,:root:not([data-theme="light"]) .tpill.t5,:root:not([data-theme="light"]) .tpill.t6,:root:not([data-theme="light"]) .tpill.t7{color:color-mix(in srgb,var(--tc) 55%,white);background:color-mix(in srgb,var(--tc) 30%,transparent)}}
 .typehead .tpill{font-size:12px;padding:2px 10px}
 #v-wl-edit .miss{border-color:var(--ng)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--ng) 35%,transparent);background:var(--ng-bg)!important}
 .vseg-tog{min-height:36px;grid-template-columns:auto auto}.vseg-tog button{padding:0 14px;font-size:13px}
@@ -620,7 +623,7 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
         <label class="field"><span class="label">작업일자</span><input type="date" id="w-date"></label>
         <div class="field"><span class="label">근무</span><div class="seg" id="w-shift"><button type="button" data-s="주">주간</button><button type="button" data-s="야">야간</button></div></div>
         <label class="field"><span class="label">작업반</span><select id="w-line"></select></label>
-        <label class="field"><span class="label">설비구분</span><select id="w-type"><option value="">전체 설비</option><option value="용접">용접설비</option><option value="조립">조립설비</option><option value="기타">기타설비</option></select></label>
+        <label class="field"><span class="label">설비구분</span><select id="w-type"><option value="">전체 설비</option><option value="용접">용접설비</option><option value="조립">조립설비</option><option value="유압">유압설비</option><option value="프레스">프레스</option><option value="SPOT">SPOT설비</option><option value="냉각">냉각설비</option><option value="콤푸레샤">콤푸레샤</option><option value="유공압">유공압설비</option><option value="코팅">코팅설비</option><option value="기타">기타설비</option></select></label>
       </div>
       <div class="row" style="justify-content:space-between">
         <div class="sumline" id="w-sum"></div>
@@ -682,7 +685,7 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
       <h2>설비 추가</h2>
       <div class="fields">
         <label class="field"><span class="label">작업반</span><select id="eq-line"></select></label>
-        <label class="field"><span class="label">설비구분</span><select id="eq-type"><option value="용접">용접설비</option><option value="조립">조립설비</option><option value="기타">기타설비</option></select></label>
+        <label class="field"><span class="label">설비구분</span><select id="eq-type"><option value="용접">용접설비</option><option value="조립">조립설비</option><option value="유압">유압설비</option><option value="프레스">프레스</option><option value="SPOT">SPOT설비</option><option value="냉각">냉각설비</option><option value="콤푸레샤">콤푸레샤</option><option value="유공압">유공압설비</option><option value="코팅">코팅설비</option><option value="기타">기타설비</option></select></label>
         <label class="field"><span class="label">설비번호 (여러 대는 쉼표로)</span><input id="eq-no" class="mono" placeholder="예: SPOT-01, SPOT-02" autocapitalize="characters"></label>
       </div>
       <div class="row"><button class="btn primary" id="eq-add" type="button">추가</button></div>
@@ -1494,12 +1497,18 @@ const downSum=it=>DOWN.reduce((n,[k])=>n+(Number((it.down||{})[k])||0),0);
 function defaultShift(){const d=now(),h=d.getHours();if(h>=DAY_START&&h<NIGHT_START)return{date:fmtDate(d),shift:"주"};if(h<DAY_START){const y=new Date(d);y.setDate(y.getDate()-1);return{date:fmtDate(y),shift:"야"}}return{date:fmtDate(d),shift:"야"}}
 const blankItem=()=>({partNo:"",lot:"",content:"",start:"",end:"",prod:"",ok:"",ng:"",down:{},_bomFor:""});
 /* 설비구분 */
-const EQ_TYPES=["용접","조립","기타"];
-const typeLabel=t=>EQ_TYPES.includes(t)?t+"설비":"구분 없음";
-const typeCls=t=>({용접:"w",조립:"a",기타:"e"})[t]||"n";
+/* key = 저장되는 값, label = 화면 이름. 순서 = 현황·목록에 나오는 순서 (기타는 항상 끝) */
+const EQ_TYPE_DEF=[["용접","용접설비","w"],["조립","조립설비","a"],["유압","유압설비","t1"],["프레스","프레스","t2"],["SPOT","SPOT설비","t3"],["냉각","냉각설비","t4"],["콤푸레샤","콤푸레샤","t5"],["유공압","유공압설비","t6"],["코팅","코팅설비","t7"],["기타","기타설비","e"]];
+const EQ_TYPES=EQ_TYPE_DEF.map(x=>x[0]);
+const typeLabel=t=>{const d=EQ_TYPE_DEF.find(x=>x[0]===t);return d?d[1]:"구분 없음"};
+const typeCls=t=>{const d=EQ_TYPE_DEF.find(x=>x[0]===t);return d?d[2]:"n"};
 const typeOrder=t=>{const i=EQ_TYPES.indexOf(t);return i<0?9:i};
 const typePill=t=>`<span class="tpill ${typeCls(t)}">${typeLabel(t)}</span>`;
-function normType(v){v=String(v||"").replace(/\s+/g,"");if(!v)return"";if(/용접|weld/i.test(v))return"용접";if(/조립|assy|assem/i.test(v))return"조립";return"기타"}
+function normType(v){v=String(v||"").replace(/\s+/g,"");if(!v)return"";
+  const exact=EQ_TYPE_DEF.find(x=>x[0].toLowerCase()===v.toLowerCase()||x[1].replace(/\s+/g,"").toLowerCase()===v.toLowerCase());if(exact)return exact[0];
+  if(/유공압|공압|pneum/i.test(v))return"유공압";if(/유압|hydrau/i.test(v))return"유압";if(/프레스|press/i.test(v))return"프레스";
+  if(/spot|스폿|스팟|스포트/i.test(v))return"SPOT";if(/냉각|칠러|chiller|cool/i.test(v))return"냉각";if(/콤프|컴프|콤푸|컴푸|compress/i.test(v))return"콤푸레샤";
+  if(/코팅|coat/i.test(v))return"코팅";if(/용접|weld/i.test(v))return"용접";if(/조립|assy|assem/i.test(v))return"조립";return"기타"}
 const eqOf=id=>wl.equip.find(e=>e.id===id);
 const normPart=v=>String(v||"").trim().toUpperCase();
 const bomOf=p=>(p&&wl.bom&&Array.isArray(wl.bom[p]))?wl.bom[p]:[];
@@ -2004,8 +2013,8 @@ function renderEquip(){
   const lines=wlLock()?[wlLock()]:allLines().filter(l=>wl.equip.some(e=>e.line===l)||st.lines.includes(l));
   box.innerHTML=lines.map(l=>{
     const eqs=wl.equip.filter(e=>e.line===l).slice().sort((a,b)=>typeOrder(a.type||"")-typeOrder(b.type||""));
-    const cnt=EQ_TYPES.map(t=>[t,eqs.filter(e=>e.type===t).length]).filter(x=>x[1]).map(([t,n])=>`${t} ${n}`).join(" · ");
-    return `<div><div class="label" style="margin-bottom:4px">${esc(l)} · ${eqs.length}대${cnt?` (${cnt})`:""}</div><div class="plist">${eqs.length?eqs.map(e=>`<div class="pitem eqrow"><div class="eqinfo"><div><span class="pn">${esc(e.no)}</span> ${typePill(e.type)}</div><div class="progress mono">${(e.parts||[]).length?esc(e.parts.map(p=>p+(bomOf(p).length?`(하위 ${bomOf(p).length})`:"")).join(", ")):"생산품번 미지정"}</div></div>${st.admin?`<div class="row"><select class="tsel" data-settype="${esc(e.id)}" aria-label="${esc(e.no)} 설비구분">${["",...EQ_TYPES].map(t=>`<option value="${t}"${(e.type||"")===t?" selected":""}>${t?t+"설비":"구분 없음"}</option>`).join("")}</select><button class="btn small" type="button" data-up="${esc(e.id)}" aria-label="위로">↑</button><button class="btn small danger" type="button" data-rmeq="${esc(e.id)}">삭제</button></div>`:""}</div>`).join(""):`<div class="progress">등록된 설비 없음</div>`}</div></div>`}).join("")||`<div class="empty">등록된 설비가 없습니다.</div>`;
+    const cnt=EQ_TYPES.map(t=>[t,eqs.filter(e=>e.type===t).length]).filter(x=>x[1]).map(([t,n])=>`${typeLabel(t)} ${n}`).join(" · ");
+    return `<div><div class="label" style="margin-bottom:4px">${esc(l)} · ${eqs.length}대${cnt?` (${cnt})`:""}</div><div class="plist">${eqs.length?eqs.map(e=>`<div class="pitem eqrow"><div class="eqinfo"><div><span class="pn">${esc(e.no)}</span> ${typePill(e.type)}</div><div class="progress mono">${(e.parts||[]).length?esc(e.parts.map(p=>p+(bomOf(p).length?`(하위 ${bomOf(p).length})`:"")).join(", ")):"생산품번 미지정"}</div></div>${st.admin?`<div class="row"><select class="tsel" data-settype="${esc(e.id)}" aria-label="${esc(e.no)} 설비구분">${["",...EQ_TYPES].map(t=>`<option value="${t}"${(e.type||"")===t?" selected":""}>${typeLabel(t)}</option>`).join("")}</select><button class="btn small" type="button" data-up="${esc(e.id)}" aria-label="위로">↑</button><button class="btn small danger" type="button" data-rmeq="${esc(e.id)}">삭제</button></div>`:""}</div>`).join(""):`<div class="progress">등록된 설비 없음</div>`}</div></div>`}).join("")||`<div class="empty">등록된 설비가 없습니다.</div>`;
   const nb=$("#bomNote");if(nb){const n=Object.keys(wl.bom||{}).length,ns=Object.values(wl.bom||{}).reduce((a,x)=>a+(x||[]).length,0),np=wl.equip.filter(e=>(e.parts||[]).length).length;nb.textContent=`현재 등록: 생산품번이 지정된 설비 ${np}대 · 하위부품이 등록된 생산품번 ${n}개(하위부품 ${ns}건)`}
 }
 $("#eqList").addEventListener("click",async e=>{
@@ -2149,7 +2158,7 @@ $("#eq-tpl").addEventListener("click",async()=>{
   const sample=!rows.length;
   if(sample){const l1=st.lines[0]||"용접1반",l2=st.lines[1]||"조립1반";rows.push([l1,"SPOT-01","용접설비","88415-MX560","88416-AA100"],["","","","","88417-BB200"],["","","","65110-AB100","65111-XX200"],["","SPOT-02","용접설비","88415-MX560",""],[l2,"ASSY-01","조립설비","89100-CD300","89110-EF400, 89120-GH500"])}
   rows.forEach((r,i)=>r.forEach((v,j)=>{if(v!=="")ws.getCell(i+2,j+1).value=v}));
-  for(let r=2;r<=Math.max(rows.length+1,300);r++)ws.getCell(r,3).dataValidation={type:"list",allowBlank:true,formulae:['"용접설비,조립설비,기타설비"']};
+  for(let r=2;r<=Math.max(rows.length+1,300);r++)ws.getCell(r,3).dataValidation={type:"list",allowBlank:true,formulae:['"'+EQ_TYPE_DEF.map(x=>x[1]).join(",")+'"']};
   ws.views=[{state:"frozen",ySplit:1}];
   try{await downloadWb(wb,"설비_생산품번_하위부품_양식.xlsx");toast(sample?"양식을 내려받았습니다 (예시 줄은 지우고 쓰세요)":"현재 등록 내용을 내려받았습니다. 고치거나 이어 적어 올리세요")}catch(err){toast("양식을 만들지 못했습니다: "+(err.message||err))}
 });
