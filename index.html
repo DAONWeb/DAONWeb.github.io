@@ -957,7 +957,7 @@ async function start(){
   setInterval(tick,1000);tick();route();
 }
 async function onUser(u){
-  st.user=u;
+  st.user=u;$("#banner").hidden=true;
   if(!u){show("#v-login");return}
   st.admin=ADMIN_EMAILS.includes((u.email||"").toLowerCase());
   if(!$("#f-inspector").value)$("#f-inspector").value=u.displayName||(u.email||"").split("@")[0];
@@ -996,7 +996,7 @@ function renderMenu(){
   const nav=$("#nav-wl");nav.querySelector("a[data-v='wl-eq']").hidden=!st.admin;nav.style.gridTemplateColumns=`repeat(${st.admin?3:2},1fr)`;
 }
 function userName(){const u=st.user;return u?(u.displayName||(u.email||"").split("@")[0]):""}
-function showBanner(t){const b=$("#banner");b.textContent=t;b.hidden=false}
+function showBanner(t){if(!st.user)return;const b=$("#banner");b.textContent=t;b.hidden=false}
 function tick(){const d=now();$("#clock").textContent=`${fmtDate(d)} ${fmtTime(d).slice(0,5)}`;$("#f-when").textContent=`${fmtDate(d)} ${fmtTime(d)} · ${d.getMonth()+1}월 ${weekOfMonth(d)}주차`}
 
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#lg-err").textContent="";$("#lg-btn").disabled=true;
@@ -1791,7 +1791,7 @@ $("#v-wl-edit").addEventListener("click",async e=>{
   if(a==="xlsx"){const log=wl.day.find(x=>x.id===E.id)||(wl.stats||[]).find(x=>x.id===E.id);if(!log){toast("저장된 일보가 없습니다");return}
     try{await exportForms([log],`작업일보_${log.date}_${shiftName(log.shift)}_${log.line}_${log.equipNo}.xlsx`);toast("엑셀 파일을 내려받았습니다")}catch(err){toast("엑셀을 만들지 못했습니다: "+(err.message||err))}return}
   if(a==="del"&&st.admin){if(Date.now()-wl.armDel>3000){wl.armDel=Date.now();b.textContent="한 번 더 누르면 삭제";return}
-    try{await st.api.delWl(E.id);toast("작업일보를 삭제했습니다");wl.edit=null;location.hash="#wl"}catch(err){toast("삭제하지 못했습니다: "+st.api.errText(err))}return}
+    try{await st.api.delWl(E.id);if(wl.stats){wl.stats=wl.stats.filter(x=>x.id!==E.id);renderStats()}wl.day=wl.day.filter(x=>x.id!==E.id);toast("작업일보를 삭제했습니다");wl.edit=null;location.hash="#wl"}catch(err){toast("삭제하지 못했습니다: "+st.api.errText(err))}return}
 });
 /* 생산품번을 고르면 등록된 하위부품 품번을 하위부품 LOT 칸에 채움 (LOT이 비어 있는 이전 품번의 하위부품은 정리) */
 function applyBom(i){
@@ -2633,7 +2633,7 @@ function route(){
   if(v==="iqc-list"){iqcWatchMonth();renderIqcList()}
   if(v==="iqc-parts")renderIqcParts();
   if(v==="wl"){watchWlDay();renderBoard()}
-  if(v==="wl-stats"&&st.api&&st.user&&!wl.stats)loadStats();
+  if(v==="wl-stats"&&st.api&&st.user)loadStats();
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",route);
