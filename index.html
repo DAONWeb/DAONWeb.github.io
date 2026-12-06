@@ -1728,7 +1728,7 @@ function renderWlEdit(){
       </div>
     </div>`;
   });
-  if(E.items.length<MAX_ITEMS)h+=`<button class="btn" type="button" data-act="additem">+ 품번 추가${E.items.length>=FORM_ITEMS?` (지금 ${E.items.length}개 · 양식 엑셀은 ${FORM_ITEMS}개씩 여러 장)`:""}</button>`;
+  if(E.items.length<MAX_ITEMS)h+=`<button class="btn" type="button" data-act="additem">+ 품번 추가</button>`;
   h+=`  <div class="panel">
     <label class="field"><span class="label">특이사항</span><textarea data-f="notes" maxlength="1000" placeholder="불량·이상발생, 설비 문제 등">${esc(E.notes)}</textarea></label>
     <details class="ref"><summary>참조사항</summary><ol>${REF_NOTES.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></details>
