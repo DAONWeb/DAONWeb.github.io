@@ -1517,7 +1517,9 @@ const bomText=p=>{const b=bomOf(normPart(p));return b.length?`하위부품 ${b.l
 const rid=()=>Math.random().toString(36).slice(2,10);
 const blankSub=()=>({partNo:"",lot:""});
 const lineOrder=l=>{const i=st.lines.indexOf(l);return i<0?999:i};
-const eqOrder=id=>{const i=wl.equip.findIndex(e=>e.id===id);return i<0?9999:i};
+/* 설비는 등록 순서와 상관없이 설비번호 순(숫자는 크기대로: DAW-302 < DAW-306 < DAW-310) */
+const natCmp=(a,b)=>String(a||"").localeCompare(String(b||""),"ko",{numeric:true,sensitivity:"base"});
+const eqOrder=id=>{const e=wl.equip.find(x=>x.id===id);if(!e)return 9999;return wl.equip.filter(x=>x.line===e.line).sort((a,b)=>natCmp(a.no,b.no)).indexOf(e)};
 function allLines(){const s=st.lines.slice();wl.equip.forEach(e=>{if(!s.includes(e.line))s.push(e.line)});return s}
 
 function wlInit(){
@@ -1562,7 +1564,7 @@ const ST_LABEL={none:["ng","미작성"],started:["warn","작업중"],done:["ok",
 function boardData(){
   const L=$("#w-line").value,T=$("#w-type").value,logs=wl.day.filter(x=>x.shift===wl.shift);
   const lines=(L?[L]:allLines()).map(line=>{
-    const eqs=wl.equip.filter(e=>e.line===line&&(!T||(e.type||"")===T)).map(e=>({eq:e,log:logs.find(x=>x.equipId===e.id)}));
+    const eqs=wl.equip.filter(e=>e.line===line&&(!T||(e.type||"")===T)).sort((a,b)=>natCmp(a.no,b.no)).map(e=>({eq:e,log:logs.find(x=>x.equipId===e.id)}));
     if(!T)logs.filter(x=>x.line===line&&!wl.equip.some(e=>e.id===x.equipId)).forEach(x=>eqs.push({eq:{id:x.equipId,line,no:x.equipNo,gone:true},log:x}));
     return {line,eqs};
   }).filter(g=>g.eqs.length);
@@ -1653,7 +1655,7 @@ $("#w-xlsx").addEventListener("click",async()=>{
   try{await exportForms(logs,`작업일보_${wl.date}_${shiftName(wl.shift)}${L?"_"+L:""}.xlsx`);toast(`작업일보 ${logs.length}장을 엑셀로 내려받았습니다`)}catch(e){toast("엑셀을 만들지 못했습니다: "+(e.message||e))}
   btn.disabled=false;
 });
-const byLineEq=(a,b)=>lineOrder(a.line)-lineOrder(b.line)||eqOrder(a.equipId)-eqOrder(b.equipId)||String(a.equipNo).localeCompare(String(b.equipNo))||(a.date<b.date?-1:a.date>b.date?1:0)||(a.shift===b.shift?0:a.shift==="주"?-1:1);
+const byLineEq=(a,b)=>lineOrder(a.line)-lineOrder(b.line)||eqOrder(a.equipId)-eqOrder(b.equipId)||natCmp(a.equipNo,b.equipNo)||(a.date<b.date?-1:a.date>b.date?1:0)||(a.shift===b.shift?0:a.shift==="주"?-1:1);
 
 /* 첫 화면 상태 표시 */
 function renderHomeWl(){
@@ -1926,7 +1928,7 @@ function aggregate(logs){
     [e,ln,tot].forEach(a=>{a.n++;if(l.status==="done")a.done++});
     (l.items||[]).forEach(it=>{[e,ln,tot].forEach(a=>addItem(a,it));const pk=it.partNo||"(품번 없음)";if(!partMap.has(pk))partMap.set(pk,Object.assign(zero(),{partNo:pk}));const p=partMap.get(pk);p.n++;addItem(p,it)});
   });
-  const eqs=[...eqMap.values()].sort((a,b)=>lineOrder(a.line)-lineOrder(b.line)||a.line.localeCompare(b.line)||eqOrder(a.equipId)-eqOrder(b.equipId)||String(a.equipNo).localeCompare(String(b.equipNo)));
+  const eqs=[...eqMap.values()].sort((a,b)=>lineOrder(a.line)-lineOrder(b.line)||a.line.localeCompare(b.line)||eqOrder(a.equipId)-eqOrder(b.equipId)||natCmp(a.equipNo,b.equipNo));
   const lines=[...lineMap.values()].sort((a,b)=>lineOrder(a.line)-lineOrder(b.line)||a.line.localeCompare(b.line));
   const parts=[...partMap.values()].sort((a,b)=>b.prod-a.prod||a.partNo.localeCompare(b.partNo));
   return {eqs,lines,parts,tot};
@@ -2033,9 +2035,9 @@ function renderEquip(){
   $("#eqNote").textContent=st.admin?"설비 현황 화면에 여기 등록된 설비가 작업반 · 설비구분별로 나타납니다. 삭제해도 지난 일보와 실적은 그대로 남습니다.":"설비는 관리자만 추가·삭제할 수 있습니다.";
   const lines=wlLock()?[wlLock()]:allLines().filter(l=>wl.equip.some(e=>e.line===l)||st.lines.includes(l));
   box.innerHTML=lines.map(l=>{
-    const eqs=wl.equip.filter(e=>e.line===l).slice().sort((a,b)=>typeOrder(a.type||"")-typeOrder(b.type||""));
+    const eqs=wl.equip.filter(e=>e.line===l).slice().sort((a,b)=>typeOrder(a.type||"")-typeOrder(b.type||"")||natCmp(a.no,b.no));
     const cnt=EQ_TYPES.map(t=>[t,eqs.filter(e=>e.type===t).length]).filter(x=>x[1]).map(([t,n])=>`${typeLabel(t)} ${n}`).join(" · ");
-    return `<div><div class="label" style="margin-bottom:4px">${esc(l)} · ${eqs.length}대${cnt?` (${cnt})`:""}</div><div class="plist">${eqs.length?eqs.map(e=>`<div class="pitem eqrow"><div class="eqinfo"><div><span class="pn">${esc(e.no)}</span> ${typePill(e.type)}</div><div class="progress mono">${(e.parts||[]).length?esc(e.parts.map(p=>p+(bomOf(p).length?`(하위 ${bomOf(p).length})`:"")).join(", ")):"생산품번 미지정"}</div></div>${st.admin?`<div class="row"><select class="tsel" data-settype="${esc(e.id)}" aria-label="${esc(e.no)} 설비구분">${["",...EQ_TYPES].map(t=>`<option value="${t}"${(e.type||"")===t?" selected":""}>${typeLabel(t)}</option>`).join("")}</select><button class="btn small" type="button" data-up="${esc(e.id)}" aria-label="위로">↑</button><button class="btn small danger" type="button" data-rmeq="${esc(e.id)}">삭제</button></div>`:""}</div>`).join(""):`<div class="progress">등록된 설비 없음</div>`}</div></div>`}).join("")||`<div class="empty">등록된 설비가 없습니다.</div>`;
+    return `<div><div class="label" style="margin-bottom:4px">${esc(l)} · ${eqs.length}대${cnt?` (${cnt})`:""}</div><div class="plist">${eqs.length?eqs.map(e=>`<div class="pitem eqrow"><div class="eqinfo"><div><span class="pn">${esc(e.no)}</span> ${typePill(e.type)}</div><div class="progress mono">${(e.parts||[]).length?esc(e.parts.map(p=>p+(bomOf(p).length?`(하위 ${bomOf(p).length})`:"")).join(", ")):"생산품번 미지정"}</div></div>${st.admin?`<div class="row"><select class="tsel" data-settype="${esc(e.id)}" aria-label="${esc(e.no)} 설비구분">${["",...EQ_TYPES].map(t=>`<option value="${t}"${(e.type||"")===t?" selected":""}>${typeLabel(t)}</option>`).join("")}</select><button class="btn small danger" type="button" data-rmeq="${esc(e.id)}">삭제</button></div>`:""}</div>`).join(""):`<div class="progress">등록된 설비 없음</div>`}</div></div>`}).join("")||`<div class="empty">등록된 설비가 없습니다.</div>`;
   const nb=$("#bomNote");if(nb){const n=Object.keys(wl.bom||{}).length,ns=Object.values(wl.bom||{}).reduce((a,x)=>a+(x||[]).length,0),np=wl.equip.filter(e=>(e.parts||[]).length).length;nb.textContent=`현재 등록: 생산품번이 지정된 설비 ${np}대 · 하위부품이 등록된 생산품번 ${n}개(하위부품 ${ns}건)`}
 }
 $("#eqList").addEventListener("click",async e=>{
