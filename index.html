@@ -735,7 +735,7 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
       <div class="row"><button class="btn small" id="fx-down" type="button">① 수정용 엑셀 내려받기</button><label class="btn small" style="display:inline-flex;align-items:center;cursor:pointer">② 고친 엑셀 올리기<input type="file" id="fx-file" accept=".xlsx" hidden></label></div>
       <ul class="progress" style="margin:0;padding-left:18px">
         <li>한 줄 = 일보의 품번 1개 × 하위부품 1개입니다. 회색 칸(일보ID·순번·일자·근무·작업반·설비)은 고치지 마세요.</li>
-        <li>작업자·특이사항은 일보의 첫 줄, 품번·LOT·시간·수량·비가동은 그 품번의 첫 줄(하위순번 1)에서만 고칩니다.</li>
+        <li>작업자·비가동·특이사항은 일보의 첫 줄, 품번·LOT·시간·수량은 그 품번의 첫 줄(하위순번 1)에서만 고칩니다.</li>
         <li>하위부품을 더하려면 같은 일보ID·품번순번으로 줄을 추가하고, 빼려면 하위부품 품번·LOT를 비우세요. 엑셀에서 지운 일보 줄은 그대로 둡니다.</li>
       </ul>
       <div id="fx-preview" style="display:grid;gap:8px"></div>
@@ -1547,8 +1547,10 @@ function mealMin(a,b){const w=minutesBetween(a,b);if(w==null)return 0;const s0=t
 /* 작업시간(분) = 종료 − 시작 − 그 사이 식사시간 */
 const workMin=(a,b)=>{const w=minutesBetween(a,b);return w==null?null:w-mealMin(a,b)};
 const downSum=it=>DOWN.reduce((n,[k])=>n+(Number((it.down||{})[k])||0),0);
+/* 비가동은 일보(설비·근무)마다 1번: log.down = {jig,repair,...}. 예전 일보(품번별 items[].down)는 품번 값을 더해서 씀 */
+const logDown=l=>{if(l&&l.down&&typeof l.down==="object")return Object.fromEntries(DOWN.map(([k])=>[k,Number(l.down[k])||0]));const o=Object.fromEntries(DOWN.map(([k])=>[k,0]));((l&&l.items)||[]).forEach(it=>DOWN.forEach(([k])=>{o[k]+=Number((it.down||{})[k])||0}));return o};
 function defaultShift(){const d=now(),h=d.getHours();if(h>=DAY_START&&h<NIGHT_START)return{date:fmtDate(d),shift:"주"};if(h<DAY_START){const y=new Date(d);y.setDate(y.getDate()-1);return{date:fmtDate(y),shift:"야"}}return{date:fmtDate(d),shift:"야"}}
-const blankItem=()=>({partNo:"",lot:"",content:"",start:"",end:"",prod:"",ok:"",ng:"",down:{},_bomFor:"",subs:[{partNo:"",lot:""}]});
+const blankItem=()=>({partNo:"",lot:"",content:"",start:"",end:"",prod:"",ok:"",ng:"",_bomFor:"",subs:[{partNo:"",lot:""}]});
 /* 설비구분 */
 /* key = 저장되는 값, label = 화면 이름. 순서 = 현황·목록에 나오는 순서 (기타는 항상 끝) */
 const EQ_TYPE_DEF=[["용접","용접설비","w"],["조립","조립설비","a"],["유압","유압설비","t1"],["프레스","프레스","t2"],["SPOT","SPOT설비","t3"],["냉각","냉각설비","t4"],["콤푸레샤","콤푸레샤","t5"],["유공압","유공압설비","t6"],["코팅","코팅설비","t7"],["기타","기타설비","e"]];
@@ -1635,7 +1637,7 @@ function boardData(){
 function countStatus(groups){const c={n:0,none:0,started:0,done:0};groups.forEach(g=>g.eqs.forEach(x=>{if(x.eq.gone&&!x.log)return;c.n++;c[logStatus(x.log)]++}));return c}
 function eqCardHtml({eq,log}){
   const s=logStatus(log),[pc,pl]=ST_LABEL[s],items=(log&&log.items)||[];
-  const prod=items.reduce((n,it)=>n+(it.prod||0),0),ng=items.reduce((n,it)=>n+(it.ng||0),0),down=items.reduce((n,it)=>n+downSum(it),0);
+  const prod=items.reduce((n,it)=>n+(it.prod||0),0),ng=items.reduce((n,it)=>n+(it.ng||0),0),down=log?downSum({down:logDown(log)}):0;
   const starts=items.map(it=>it.start).filter(Boolean).sort();
   return `<button type="button" class="eqcard s-${s}" data-eq="${esc(eq.id)}"${log?` data-log="${esc(log.id)}"`:""}>
     <span class="no"><span>${esc(eq.no)}</span><span class="pill ${pc}">${pl}</span></span>
@@ -1646,7 +1648,7 @@ function eqCardHtml({eq,log}){
 /* ---------- 설비 현황 그래프 (반별 실시간) ---------- */
 let wlView=ls.get("wl.view")==="chart"?"chart":"card";
 function setWlView(v){wlView=v;ls.set("wl.view",v);document.querySelectorAll("#w-view button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===v)));$("#w-board").hidden=v!=="card";$("#w-cardhint").hidden=v!=="card"||!!st.role.view;$("#w-chart").hidden=v!=="chart";renderBoard()}
-function sumLogs(xs){const a={prod:0,ok:0,ng:0,down:0};xs.forEach(({log})=>((log&&log.items)||[]).forEach(it=>{a.prod+=it.prod||0;a.ok+=it.ok||0;a.ng+=it.ng||0;a.down+=downSum(it)}));return a}
+function sumLogs(xs){const a={prod:0,ok:0,ng:0,down:0};xs.forEach(({log})=>{if(!log)return;(log.items||[]).forEach(it=>{a.prod+=it.prod||0;a.ok+=it.ok||0;a.ng+=it.ng||0});a.down+=downSum({down:logDown(log)})});return a}
 function renderChart(){
   const box=$("#w-chart");if(!box||box.hidden)return;
   const L=$("#w-line").value,{lines}=boardData();
@@ -1717,11 +1719,12 @@ function showWlView(eqId,logId){const log=logId&&(wl.day||[]).find(x=>x.id===log
   const items=fxItems(log),dlg=$("#wlViewDlg"),v=x=>x==null||x===""?"-":esc(String(x));
   $("#wv-title").textContent=`${log.equipNo} · ${log.date} ${shiftName(log.shift)} · ${log.line}`;
   $("#wv-body").innerHTML=`<div class="row" style="gap:12px;flex-wrap:wrap"><span class="pill ${ST_LABEL[logStatus(log)][0]}">${ST_LABEL[logStatus(log)][1]}</span><span>작업자 <b>${v(log.worker)}</b></span>${log.writer?`<span class="progress">작성 ${v(log.writer)}</span>`:""}<span class="progress">보기 전용</span></div>`+
-    items.map((it,i)=>{const w=workMin(it.start,it.end),meal=mealMin(it.start,it.end),dn=DOWN.filter(([k])=>(it.down||{})[k]).map(([k,l])=>`${l} ${it.down[k]}분`);
+    items.map((it,i)=>{const w=workMin(it.start,it.end),meal=mealMin(it.start,it.end),dn=[];
       return `<div class="it"><div><b>품번 ${i+1}</b> <span class="mono">${v(it.partNo)}</span> · LOT <span class="mono">${v(it.lot)}</span></div>
       <div class="progress">시작 ${v(it.start)} · 종료 ${v(it.end)}${w!=null?` · 작업시간 ${hm(w)}${meal?` (식사 ${meal}분 제외)`:""}`:""}</div>
       <div>생산 <b>${v(it.prod)}</b> · OK ${v(it.ok)} · NG <span style="color:${it.ng?"var(--ng)":"inherit"}">${v(it.ng)}</span>${dn.length?` · 비가동 ${esc(dn.join(", "))}`:""}</div>
       ${it.subs.length?`<table><thead><tr><th>하위부품 품번</th><th>LOT (입고일)</th></tr></thead><tbody>${it.subs.map(x=>`<tr><td class="mono">${v(x.partNo)}</td><td class="mono">${v(x.lot)}</td></tr>`).join("")}</tbody></table>`:`<div class="progress">하위부품 없음</div>`}</div>`}).join("")+
+    (()=>{const D=logDown(log),t=DOWN.filter(([k])=>D[k]).map(([k,l])=>`${l} ${D[k]}분`);return `<div class="it"><b>비가동</b><div>${t.length?esc(t.join(", "))+` (합계 ${downSum({down:D})}분)`:"없음"}</div></div>`})()+
     (log.notes?`<div class="it"><b>특이사항</b><div style="white-space:pre-wrap">${esc(log.notes)}</div></div>`:"");
   if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","")}
 $("#wv-close").addEventListener("click",()=>$("#wlViewDlg").close());
@@ -1747,10 +1750,10 @@ function renderHomeWeld(){
 
 /* ---------- 작업일보 입력 ---------- */
 function cloneLog(l){
-  const items=(l.items&&l.items.length?l.items:[blankItem()]).map(it=>({partNo:it.partNo||"",lot:it.lot||"",content:it.content||"",start:it.start||"",end:it.end||"",prod:it.prod??"",ok:it.ok??"",ng:it.ng??"",down:Object.fromEntries(DOWN.map(([k])=>[k,(it.down&&it.down[k])||""])),_okManual:it.ok!=null&&it.ok!=="",_bomFor:normPart(it.partNo),subs:(it.subs||[]).map(s=>({partNo:s.partNo||"",lot:s.lot||""}))}));
+  const items=(l.items&&l.items.length?l.items:[blankItem()]).map(it=>({partNo:it.partNo||"",lot:it.lot||"",content:it.content||"",start:it.start||"",end:it.end||"",prod:it.prod??"",ok:it.ok??"",ng:it.ng??"",_okManual:it.ok!=null&&it.ok!=="",_bomFor:normPart(it.partNo),subs:(it.subs||[]).map(s=>({partNo:s.partNo||"",lot:s.lot||""}))}));
   if(!items.some(it=>it.subs.length)&&(l.subs||[]).length)items[0].subs=l.subs.map(s=>({partNo:s.partNo||"",lot:s.lot||""}));
   items.forEach(it=>{if(!it.subs.length)it.subs.push(blankSub())});const subs=[];
-  return {_new:false,id:l.id,date:l.date,shift:l.shift,line:l.line,equipId:l.equipId,equipNo:l.equipNo,worker:l.worker||"",writer:l.writer||"",items,subs,notes:l.notes||"",status:l.status||"started",by:l.by,createdAtMs:l.createdAtMs,updatedAtMs:l.updatedAtMs,updatedByName:l.updatedByName||""};
+  return {_new:false,id:l.id,date:l.date,shift:l.shift,line:l.line,equipId:l.equipId,equipNo:l.equipNo,worker:l.worker||"",writer:l.writer||"",items,subs,notes:l.notes||"",down:Object.fromEntries(Object.entries(logDown(l)).map(([k,v])=>[k,v||""])),status:l.status||"started",by:l.by,createdAtMs:l.createdAtMs,updatedAtMs:l.updatedAtMs,updatedByName:l.updatedByName||""};
 }
 async function openWlEditor(eqId,logId){
   const log=(logId&&wl.day.find(x=>x.id===logId))||wl.day.find(x=>x.equipId===eqId&&x.shift===wl.shift&&x.date===wl.date);
@@ -1758,7 +1761,7 @@ async function openWlEditor(eqId,logId){
   if(log)wl.edit=cloneLog(log);
   else{
     if(!eq)return;
-    wl.edit={_new:true,id:wlId(wl.date,wl.shift,eq.id),date:wl.date,shift:wl.shift,line:eq.line,equipId:eq.id,equipNo:eq.no,worker:"",writer:ls.get("wl.writer")||$("#f-inspector").value.trim()||userName(),items:[blankItem()],subs:[],notes:"",status:"new"};
+    wl.edit={_new:true,id:wlId(wl.date,wl.shift,eq.id),date:wl.date,shift:wl.shift,line:eq.line,equipId:eq.id,equipNo:eq.no,worker:"",writer:ls.get("wl.writer")||$("#f-inspector").value.trim()||userName(),items:[blankItem()],subs:[],notes:"",down:{},status:"new"};
   }
   wl.last=null;wl.armDone=0;wl.armDel=0;wl.armBack=0;wl.edit._dirty=false;setWlStatus("");
   if(location.hash==="#wl-edit")route();else location.hash="#wl-edit";
@@ -1796,26 +1799,28 @@ function renderWlEdit(){
       <div class="bomhint" id="bh-${i}"${bomOf(normPart(it.partNo)).length?"":" hidden"}>${esc(bomText(it.partNo))}</div>
       <div id="we-subs-${i}" style="display:grid;gap:10px">${subsHtml(E,i)}</div>
       </div>
-      <div class="zone zb"><div class="ztitle">생산수량 · 비가동<span>작업 종료 후 입력</span></div>
+      <div class="zone zb"><div class="ztitle">생산수량<span>작업 종료 후 입력</span></div>
       <div class="fields tight">
         <label class="field"><span class="label">생산수량(EA)</span>${inp(`data-f="prod" data-i="${i}" inputmode="numeric" class="mono"`,it.prod)}</label>
         <label class="field"><span class="label">OK</span>${inp(`data-f="ok" data-i="${i}" inputmode="numeric" class="mono"`,it.ok)}</label>
         <label class="field"><span class="label">NG</span>${inp(`data-f="ng" data-i="${i}" inputmode="numeric" class="mono"`,it.ng)}</label>
       </div>
-      <div class="label">비가동시간(분)</div>
-      <div class="fields tight">${DOWN.map(([k,lab])=>`<label class="field"><span class="label">${lab}</span>${inp(`data-f="down" data-d="${k}" data-i="${i}" inputmode="numeric" class="mono" placeholder="0"`,it.down[k]??"")}</label>`).join("")}</div>
       <div class="calc" id="calc-${i}"></div>
       </div>
     </div>`;
   });
   if(E.items.length<MAX_ITEMS)h+=`<button class="btn" type="button" data-act="additem">+ 품번 추가</button>`;
+  if(!E.down)E.down={};
   h+=`  <div class="panel">
+    <div class="label">비가동시간(분) <span class="progress">이 설비·근무 전체, 1번만 입력</span></div>
+    <div class="fields tight">${DOWN.map(([k,lab])=>`<label class="field"><span class="label">${lab}</span>${inp(`data-f="down" data-d="${k}" inputmode="numeric" class="mono" placeholder="0"`,E.down[k]??"")}</label>`).join("")}</div>
+    <div class="calc" id="calc-total"></div>
     <label class="field"><span class="label">특이사항</span><textarea data-f="notes" maxlength="1000" placeholder="불량·이상발생, 설비 문제 등">${esc(E.notes)}</textarea></label>
     <details class="ref"><summary>참조사항</summary><ol>${REF_NOTES.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></details>
   </div>
   ${!E._new?`<div class="row" style="justify-content:space-between"><button class="btn small" type="button" data-act="xlsx">이 일보 양식 엑셀</button>${st.admin?`<button class="btn small danger" type="button" data-act="del">일보 삭제</button>`:""}</div>`:""}`;
   box.innerHTML=h;
-  E.items.forEach((_,i)=>updateCalc(i));
+  E.items.forEach((_,i)=>updateCalc(i));updateCalcTotal();
   updateWlButtons();
 }
 function subsHtml(E,ii){const it=E.items[ii];return `<div class="label zsub">하위부품 LOT${E.items.length>1?` · 품번 ${ii+1}`:""}<span>품번을 고르면 자동으로 채워짐 · LOT(입고일)만 입력</span></div>
@@ -1823,7 +1828,7 @@ function subsHtml(E,ii){const it=E.items[ii];return `<div class="label zsub">하
     <div class="row"><button class="btn small" type="button" data-act="addsub" data-si="${ii}">+ 하위부품 줄 추가</button></div>`}
 function updateCalc(i){
   const it=wl.edit.items[i],el=$("#calc-"+i);if(!el)return;
-  const w=workMin(it.start,it.end),meal=mealMin(it.start,it.end),d=DOWN.reduce((n,[k])=>n+(numOrNull(it.down[k])||0),0),p=numOrNull(it.prod),o=numOrNull(it.ok),g=numOrNull(it.ng);
+  const w=workMin(it.start,it.end),meal=mealMin(it.start,it.end),d=0,p=numOrNull(it.prod),o=numOrNull(it.ok),g=numOrNull(it.ng);
   const parts=[];
   if(w!=null)parts.push(`작업시간 ${hm(w)}${meal?` (식사 ${meal}분 제외)`:""}`);
   if(d)parts.push(`비가동 ${d}분`);
@@ -1831,6 +1836,10 @@ function updateCalc(i){
   if(p!=null&&p>0&&g!=null&&!Number.isNaN(g))parts.push(`불량률 ${rate(g,p)}`);
   el.innerHTML=parts.join(" · ");
 }
+/* 일보 전체: 작업시간 합 − 비가동 = 가동시간 */
+function updateCalcTotal(){const E=wl.edit,el=$("#calc-total");if(!E||!el)return;
+  const w=E.items.reduce((n,it)=>n+(workMin(it.start,it.end)||0),0),d=DOWN.reduce((n,[k])=>{const v=numOrNull((E.down||{})[k]);return n+(v&&!Number.isNaN(v)?v:0)},0);
+  el.innerHTML=w||d?[w?`작업시간 합계 ${hm(w)}`:"",d?`비가동 합계 ${d}분`:"",w?`가동시간 ${hm(Math.max(0,w-d))}${d>w?` <span class="bad">(비가동이 작업시간보다 깁니다)</span>`:""}`:""].filter(Boolean).join(" · "):""}
 function updateWlButtons(){
   const E=wl.edit;if(!E)return;const done=E.status==="done";
   $("#we-base").hidden=done;
@@ -1841,13 +1850,13 @@ function updateWlButtons(){
 $("#v-wl-edit").addEventListener("input",e=>{
   const t=e.target,f=t.dataset.f,E=wl.edit;if(!f||!E)return;
   t.classList.remove("miss");
-  if(t.dataset.s!=null&&t.dataset.si!=null){const it=E.items[+t.dataset.si],x=it&&it.subs[+t.dataset.s];if(x)x[f]=t.value}
+  if(f==="down"&&t.dataset.d){if(!E.down)E.down={};E.down[t.dataset.d]=t.value;updateCalcTotal()}
+  else if(t.dataset.s!=null&&t.dataset.si!=null){const it=E.items[+t.dataset.si],x=it&&it.subs[+t.dataset.s];if(x)x[f]=t.value}
   else if(t.dataset.i!=null){const i=+t.dataset.i,it=E.items[i];if(!it)return;
-    if(f==="down")it.down[t.dataset.d]=t.value;
-    else{it[f]=t.value;
+    {it[f]=t.value;
       if(f==="ok")it._okManual=t.value!=="";
       if((f==="prod"||f==="ng")&&!it._okManual){const p=numOrNull(it.prod),g=numOrNull(it.ng)||0;if(p!=null&&!Number.isNaN(p)&&!Number.isNaN(g)){it.ok=String(Math.max(0,p-g));const o=document.querySelector(`[data-f="ok"][data-i="${i}"]`);if(o)o.value=it.ok}}}
-    updateCalc(i)}
+    updateCalc(i);updateCalcTotal()}
   else E[f]=t.value;
   if(f==="writer")ls.set("wl.writer",t.value.trim());
   E._dirty=true;wl.armDone=0;updateWlButtons();
@@ -1912,12 +1921,11 @@ function collectWl(done){
   const E=wl.edit,errs=[],miss=[];let mismatch=null;
   if(!E.worker.trim()){errs.push("작업자 이름을 입력하세요");miss.push('[data-f="worker"]')}
   if(!E.writer.trim()){errs.push("작성 반장 이름을 입력하세요");miss.push('[data-f="writer"]')}
-  const used=E.items.filter(it=>[it.partNo,it.lot,it.content,it.start,it.end,it.prod,it.ok,it.ng].some(v=>String(v??"").trim())||DOWN.some(([k])=>String(it.down[k]??"").trim())||it.subs.some(x=>x.partNo.trim()||x.lot.trim()));
+  const used=E.items.filter(it=>[it.partNo,it.lot,it.content,it.start,it.end,it.prod,it.ok,it.ng].some(v=>String(v??"").trim())||it.subs.some(x=>x.partNo.trim()||x.lot.trim()));
   if(!used.length){errs.push("품번을 하나 이상 입력하세요");miss.push('[data-f="partNo"][data-i="0"]')}
   const items=used.map((it,idx)=>{
     const n=idx+1,num={},oi=E.items.indexOf(it),sel=f=>`[data-f="${f}"][data-i="${oi}"]`;
     ["prod","ok","ng"].forEach(k=>{num[k]=numOrNull(it[k]);if(Number.isNaN(num[k]))errs.push(`품번 ${n}: ${k==="prod"?"생산수량":k.toUpperCase()}은 0 이상의 숫자로 입력하세요`)});
-    const down={};DOWN.forEach(([k,lab])=>{const v=numOrNull(it.down[k]);if(Number.isNaN(v))errs.push(`품번 ${n}: 비가동 ${lab}은 분 단위 숫자로 입력하세요`);down[k]=(v&&!Number.isNaN(v))?v:0});
     if(!it.partNo.trim()){errs.push(`품번 ${n}: 품번을 입력하세요`);miss.push(sel("partNo"))}
     if(!it.lot.trim()){errs.push(`품번 ${n}: LOT NO를 입력하세요`);miss.push(sel("lot"))}
     if(!it.start){errs.push(`품번 ${n}: 작업 시작 시각을 입력하세요`);miss.push(sel("start"))}
@@ -1929,7 +1937,7 @@ function collectWl(done){
       if(num.prod!=null&&num.ok!=null&&num.ng!=null&&!Number.isNaN(num.prod+num.ok+num.ng)&&num.ok+num.ng!==num.prod&&!mismatch)mismatch=`품번 ${n}: OK+NG(${num.ok+num.ng})가 생산수량(${num.prod})과 다릅니다`;
     }
     const clean=v=>(v==null||Number.isNaN(v))?null:v;
-    return {partNo:it.partNo.trim().toUpperCase(),lot:it.lot.trim(),content:it.content.trim(),start:it.start||"",end:it.end||"",prod:clean(num.prod),ok:clean(num.ok),ng:clean(num.ng),down,
+    return {partNo:it.partNo.trim().toUpperCase(),lot:it.lot.trim(),content:it.content.trim(),start:it.start||"",end:it.end||"",prod:clean(num.prod),ok:clean(num.ok),ng:clean(num.ng),
       subs:it.subs.filter(x=>x.partNo.trim()||x.lot.trim()).map(x=>({partNo:x.partNo.trim().toUpperCase(),lot:x.lot.trim()}))};
   });
   E.items.forEach((it,ii)=>{if(!used.includes(it))return;const pre=E.items.length>1?`품번 ${ii+1} `:"";
@@ -1938,7 +1946,8 @@ function collectWl(done){
       if(!pn&&lt){errs.push(`${pre}하위부품 ${si+1}: 하위부품 품번을 입력하세요`);miss.push(`[data-f="partNo"][data-s="${si}"][data-si="${ii}"]`)}})});
   /* subs: 일보 전체 하위부품 (예전 화면·엑셀과 맞추기 위한 모음, for = 어느 품번의 하위부품인지) */
   const subs=items.flatMap(it=>it.subs.map(x=>({partNo:x.partNo,lot:x.lot,for:it.partNo})));
-  return {errs,miss,mismatch,data:{worker:E.worker.trim(),writer:E.writer.trim(),items,subs,notes:E.notes.trim()}};
+  const down={};DOWN.forEach(([k,lab])=>{const v=numOrNull((E.down||{})[k]);if(Number.isNaN(v)){errs.push(`비가동 ${lab}은 분 단위 숫자로 입력하세요`);miss.push(`[data-f="down"][data-d="${k}"]`)}down[k]=(v&&!Number.isNaN(v))?v:0});
+  return {errs,miss,mismatch,data:{worker:E.worker.trim(),writer:E.writer.trim(),items,subs,down,notes:E.notes.trim()}};
 }
 async function saveWl(done){
   const E=wl.edit;if(!E||wl.saving)return;
@@ -1993,7 +2002,8 @@ async function loadStats(){
   btn.disabled=false;btn.textContent="조회";
 }
 const zero=()=>({n:0,done:0,prod:0,ok:0,ng:0,work:0,base:0,dWork:0,dDown:0,down:Object.fromEntries(DOWN.map(([k])=>[k,0])),downT:0});
-function addItem(a,it){a.prod+=it.prod||0;a.ok+=it.ok||0;a.ng+=it.ng||0;a.work+=workMin(it.start,it.end)||0;DOWN.forEach(([k])=>{const v=(it.down&&it.down[k])||0;a.down[k]+=v;a.downT+=v})}
+function addItem(a,it){a.prod+=it.prod||0;a.ok+=it.ok||0;a.ng+=it.ng||0;a.work+=workMin(it.start,it.end)||0}
+function addDown(a,D){DOWN.forEach(([k])=>{const v=D[k]||0;a.down[k]+=v;a.downT+=v})}
 function statsFiltered(){const L=$("#ws-line").value,S=$("#ws-shift").value;return (wl.stats||[]).filter(l=>(!L||l.line===L)&&(!S||l.shift===S))}
 function aggregate(logs){
   const eqMap=new Map(),partMap=new Map(),lineMap=new Map(),tot=zero();
@@ -2003,7 +2013,8 @@ function aggregate(logs){
     if(!lineMap.has(l.line))lineMap.set(l.line,Object.assign(zero(),{line:l.line}));
     const e=eqMap.get(k),ln=lineMap.get(l.line);
     [e,ln,tot].forEach(a=>{a.n++;if(l.status==="done")a.done++});
-    if(l.status==="done"){const w=(l.items||[]).reduce((t,it)=>t+(workMin(it.start,it.end)||0),0),d=(l.items||[]).reduce((t,it)=>t+DOWN.reduce((x,[k])=>x+((it.down&&it.down[k])||0),0),0),b=shiftMin(l.shift);[e,ln,tot].forEach(a=>{a.base+=b;a.dWork+=w;a.dDown+=d})}
+    if(l.status==="done"){const w=(l.items||[]).reduce((t,it)=>t+(workMin(it.start,it.end)||0),0),d=downSum({down:logDown(l)}),b=shiftMin(l.shift);[e,ln,tot].forEach(a=>{a.base+=b;a.dWork+=w;a.dDown+=d})}
+    {const D=logDown(l);[e,ln,tot].forEach(a=>addDown(a,D))}
     (l.items||[]).forEach(it=>{[e,ln,tot].forEach(a=>addItem(a,it));const pk=it.partNo||"(품번 없음)";if(!partMap.has(pk))partMap.set(pk,Object.assign(zero(),{partNo:pk}));const p=partMap.get(pk);p.n++;addItem(p,it)});
   });
   const eqs=[...eqMap.values()].sort((a,b)=>lineOrder(a.line)-lineOrder(b.line)||a.line.localeCompare(b.line)||eqOrder(a.equipId)-eqOrder(b.equipId)||natCmp(a.equipNo,b.equipNo));
@@ -2040,7 +2051,7 @@ function renderStats(){
   });
   h+=`<tr class="total"><td class="l">합계</td><td class="l"></td>${cells(T)}</tr></tbody></table>`;
   $("#ws-eq").innerHTML=h;
-  $("#ws-part").innerHTML=`<table class="stat"><thead><tr><th class="l">품번</th><th>작업 횟수</th><th>생산</th><th>OK</th><th>NG</th><th>불량률</th><th>비가동(분)</th></tr></thead><tbody>${A.parts.map(p=>`<tr><td class="l mono">${esc(p.partNo)}</td><td>${p.n}</td><td>${fmtN(p.prod)}</td><td>${fmtN(p.ok)}</td><td${p.ng?' class="bad"':""}>${fmtN(p.ng)}</td><td>${rate(p.ng,p.prod)}</td><td>${fmtN(p.downT)}</td></tr>`).join("")}</tbody></table>`;
+  $("#ws-part").innerHTML=`<table class="stat"><thead><tr><th class="l">품번</th><th>작업 횟수</th><th>생산</th><th>OK</th><th>NG</th><th>불량률</th></tr></thead><tbody>${A.parts.map(p=>`<tr><td class="l mono">${esc(p.partNo)}</td><td>${p.n}</td><td>${fmtN(p.prod)}</td><td>${fmtN(p.ok)}</td><td${p.ng?' class="bad"':""}>${fmtN(p.ng)}</td><td>${rate(p.ng,p.prod)}</td></tr>`).join("")}</tbody></table>`;
 }
 $("#ws-xlsx").addEventListener("click",async()=>{
   if(!window.ExcelJS){toast("엑셀 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도하세요");return}
@@ -2061,8 +2072,8 @@ $("#ws-xlsx").addEventListener("click",async()=>{
   const rows1=[];A.lines.forEach(ln=>{A.eqs.filter(e=>e.line===ln.line).forEach(e=>rows1.push(eqRow(e,e.line,e.equipNo)));rows1.push(eqRow(ln,ln.line+" 소계","",{bold:true,fill:"FFF1F4F7"}))});rows1.push(eqRow(A.tot,"합계","",{bold:true,fill:"FFE2E8EF"}));
   const ws=table("반별 설비별 실적",["작업반","설비","완료 일보","전체 일보","생산","OK","NG","불량률","작업시간(분)",...DOWN.map(([,l])=>l+"(분)"),"비가동 계(분)","가동시간(분)","시간가동률","근무기준 가동률"],rows1,[14,14,9,9,10,10,8,9,11,10,10,10,10,9,9,11,11,10,12],{pct:[7,11+DOWN.length,12+DOWN.length]});
   { const r=ws.getRow(rows1.length+5);r.getCell(1).value=`가동률은 작업완료 일보 기준 · 작업시간은 식사시간(주간 12:00~13:00·17:00~17:30, 야간 23:30~00:30·04:30~05:00) 제외 · 시간가동률 = (작업시간−비가동)÷작업시간 · 근무기준 가동률 = (작업시간−비가동)÷(완료 일보 수×근무 기준시간: 주간 ${shiftMin("주")}분, 야간 ${shiftMin("야")}분)`;r.getCell(1).font={size:9,color:{argb:"FF666666"}} }
-  table("품번별 실적",["품번","작업 횟수","생산","OK","NG","불량률","비가동(분)"],A.parts.map(p=>({cells:[p.partNo,p.n,p.prod,p.ok,p.ng,pct(p),p.downT]})),[22,10,10,10,8,9,11],{pct:[5]});
-  const det=[];logs.forEach(l=>(l.items||[]).forEach((it,i)=>det.push({cells:[l.date,shiftName(l.shift),l.line,l.equipNo,l.worker||"",l.writer||"",l.status==="done"?"완료":"작업중",i+1,it.partNo,it.lot,it.content,it.start,it.end,workMin(it.start,it.end)??"",it.prod??"",it.ok??"",it.ng??"",...DOWN.map(([k])=>(it.down&&it.down[k])||""),i===0?(l.notes||""):""]})));
+  table("품번별 실적",["품번","작업 횟수","생산","OK","NG","불량률"],A.parts.map(p=>({cells:[p.partNo,p.n,p.prod,p.ok,p.ng,pct(p)]})),[22,10,10,10,8,9],{pct:[5]});
+  const det=[];logs.forEach(l=>(l.items||[]).forEach((it,i)=>det.push({cells:[l.date,shiftName(l.shift),l.line,l.equipNo,l.worker||"",l.writer||"",l.status==="done"?"완료":"작업중",i+1,it.partNo,it.lot,it.content,it.start,it.end,workMin(it.start,it.end)??"",it.prod??"",it.ok??"",it.ng??"",...(i===0?(D=>DOWN.map(([k])=>D[k]||""))(logDown(l)):DOWN.map(()=>"")),i===0?(l.notes||""):""]})));
   table("작업일보 상세",["작업일자","근무","작업반","설비","작업자","작성 반장","상태","순번","품번","LOT NO","작업 내용","시작","종료","작업시간(분)","생산","OK","NG",...DOWN.map(([,l])=>l),"특이사항"],det,[11,6,10,12,9,9,7,5,18,14,14,7,7,9,8,8,6,8,8,8,8,6,6,40]);
   const sub=[];logs.forEach(l=>{const per=(l.items||[]).some(i=>Array.isArray(i.subs));
     if(per)(l.items||[]).forEach(i=>(i.subs||[]).forEach(s=>sub.push({cells:[l.date,shiftName(l.shift),l.line,l.equipNo,i.partNo,s.partNo,s.lot]})));
@@ -2072,8 +2083,8 @@ $("#ws-xlsx").addEventListener("click",async()=>{
 });
 
 /* ---------- 작업일보 엑셀 수정 업로드 (관리자): 내려받기 → 엑셀에서 수정 → 올리기 → 바뀐 칸 미리보기 → 반영 + 수정 이력 ---------- */
-const FX_COLS=["일보ID","품번순번","하위순번","작업일자","근무","작업반","설비","작업자","품번","LOT NO","시작","종료","생산","OK","NG",...DOWN.map(([,l])=>l+"(분)"),"하위부품 품번","하위부품 LOT","특이사항"];
-const FX={worker:8,partNo:9,lot:10,start:11,end:12,prod:13,ok:14,ng:15,down:16,subPart:16+DOWN.length,subLot:17+DOWN.length,notes:18+DOWN.length};
+const FX_COLS=["일보ID","품번순번","하위순번","작업일자","근무","작업반","설비","작업자","품번","LOT NO","시작","종료","생산","OK","NG","하위부품 품번","하위부품 LOT",...DOWN.map(([,l])=>"비가동 "+l+"(분)"),"특이사항"];
+const FX={worker:8,partNo:9,lot:10,start:11,end:12,prod:13,ok:14,ng:15,subPart:16,subLot:17,down:18,notes:18+DOWN.length};
 const fx={plan:null,busy:false};
 function fxInit(){const t=$("#fx-to");if(!t||t.dataset.init)return;t.dataset.init="1";const d=now();t.value=fmtDate(d);$("#fx-from").value=fmtDate(d).slice(0,8)+"01";renderWlLines();
   $("#fx-down").addEventListener("click",fxDownload);$("#fx-file").addEventListener("change",fxUpload)}
@@ -2091,16 +2102,16 @@ async function fxDownload(){if(!st.admin)return;if(!window.ExcelJS){toast("엑�
     const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("수정",{views:[{state:"frozen",ySplit:3,xSplit:7}]});
     const thin={style:"thin",color:{argb:"FFB8C0CA"}},box={top:thin,left:thin,bottom:thin,right:thin},grey={type:"pattern",pattern:"solid",fgColor:{argb:"FFEDEFF2"}};
     ws.getCell(1,1).value=`작업일보 수정용 ${f} ~ ${t}${L?" · "+L:""}${S?" · "+shiftName(S):""} (${fmtN(logs.length)}건, ${fmtDate(now())} ${fmtTime(now()).slice(0,5)} 내려받음)`;ws.getCell(1,1).font={bold:true,size:13};
-    ws.getCell(2,1).value="회색 칸은 고치지 마세요 · 작업자·특이사항은 일보 첫 줄, 품번~비가동은 하위순번 1 줄에서만 고칩니다 · 하위부품 추가는 같은 일보ID·품번순번으로 줄 추가, 빼기는 하위부품 품번·LOT 비우기 · 시간은 08:00처럼";ws.getCell(2,1).font={size:9,color:{argb:"FF666666"}};
-    ws.columns=[30,7,7,11,6,10,12,9,18,12,7,7,8,8,6,...DOWN.map(()=>8),18,13,30].map(w=>({width:w}));
+    ws.getCell(2,1).value="회색 칸은 고치지 마세요 · 작업자·비가동·특이사항은 일보 첫 줄, 품번~NG는 하위순번 1 줄에서만 고칩니다 · 하위부품 추가는 같은 일보ID·품번순번으로 줄 추가, 빼기는 하위부품 품번·LOT 비우기 · 시간은 08:00처럼";ws.getCell(2,1).font={size:9,color:{argb:"FF666666"}};
+    ws.columns=[30,7,7,11,6,10,12,9,18,12,7,7,8,8,6,18,13,...DOWN.map(()=>9),30].map(w=>({width:w}));
     const hr=ws.getRow(3);FX_COLS.forEach((h,i)=>{const c=hr.getCell(i+1);c.value=h;c.font={bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDDE3EA"}};c.border=box;c.alignment={horizontal:"center",vertical:"middle",wrapText:true}});hr.height=30;
     let r=4;logs.forEach(l=>{const items=fxItems(l);(items.length?items:[{subs:[]}]).forEach((it,ii)=>{const subs=it.subs.length?it.subs:[{partNo:"",lot:""}];subs.forEach((x,si)=>{
       const row=ws.getRow(r++),v=new Array(FX_COLS.length).fill("");v[0]=l.id;v[1]=ii+1;v[2]=si+1;v[3]=l.date;v[4]=shiftName(l.shift);v[5]=l.line;v[6]=l.equipNo;
-      if(ii===0&&si===0){v[FX.worker-1]=l.worker||"";v[FX.notes-1]=l.notes||""}
-      if(si===0&&items.length){v[FX.partNo-1]=it.partNo||"";v[FX.lot-1]=it.lot||"";v[FX.start-1]=it.start||"";v[FX.end-1]=it.end||"";v[FX.prod-1]=it.prod??"";v[FX.ok-1]=it.ok??"";v[FX.ng-1]=it.ng??"";DOWN.forEach(([k],di)=>{const dv=(it.down||{})[k];v[FX.down-1+di]=dv?dv:""})}
+      if(ii===0&&si===0){v[FX.worker-1]=l.worker||"";v[FX.notes-1]=l.notes||"";const D=logDown(l);DOWN.forEach(([k],di)=>{v[FX.down-1+di]=D[k]||""})}
+      if(si===0&&items.length){v[FX.partNo-1]=it.partNo||"";v[FX.lot-1]=it.lot||"";v[FX.start-1]=it.start||"";v[FX.end-1]=it.end||"";v[FX.prod-1]=it.prod??"";v[FX.ok-1]=it.ok??"";v[FX.ng-1]=it.ng??""}
       v[FX.subPart-1]=x.partNo||"";v[FX.subLot-1]=x.lot||"";
       v.forEach((val,i)=>{const c=row.getCell(i+1);c.value=val;c.border=box;const col=i+1;
-        if(col<=7||(si>0&&col>=FX.partNo&&col<FX.subPart)||(!(ii===0&&si===0)&&(col===FX.worker||col===FX.notes)))c.fill=grey;
+        if(col<=7||(si>0&&col>=FX.partNo&&col<FX.subPart)||(!(ii===0&&si===0)&&(col===FX.worker||col>=FX.down)))c.fill=grey;
         if([FX.lot,FX.start,FX.end,FX.subLot].includes(col))c.numFmt="@"})})})});
     const hist=[];logs.forEach(l=>(l.edits||[]).forEach(e=>(e.changes||[]).forEach(c=>hist.push([l.id,l.date,shiftName(l.shift),l.equipNo,e.at||"",e.by||"",e.via||"",c.f,c.from??"",c.to??""]))));
     if(hist.length){const h=wb.addWorksheet("수정 이력");h.columns=[30,11,6,12,18,22,16,24,16,16].map(w=>({width:w}));["일보ID","작업일자","근무","설비","수정 시각","수정한 사람","방법","항목","이전 값","새 값"].forEach((x,i)=>{const c=h.getCell(1,i+1);c.value=x;c.font={bold:true}});hist.forEach((v,ri)=>v.forEach((x,i)=>h.getCell(ri+2,i+1).value=x))}
@@ -2124,32 +2135,30 @@ async function fxUpload(e){const file=e.target.files&&e.target.files[0];e.target
     const errs=[],warns=[],plan=[];let nChg=0;
     for(const id of ids){const old=cur.get(id);const rs=rows.filter(r=>r.id===id);if(!old){errs.push(`${id}: 웹에 없는 일보입니다 (${rs.map(r=>r.rn).join(",")}행)`);continue}
       const items=fxItems(old).map(it=>Object.assign({},it,{down:Object.assign({},it.down),subs:it.subs.map(x=>Object.assign({},x))}));
-      const oldItems=fxItems(old),le=[];let worker=old.worker||"",notes=old.notes||"";
-      const head=rs.find(r=>r.ii===1&&r.si===1);if(head){worker=fxStr(head.g(FX.worker));notes=fxStr(head.g(FX.notes))}
+      const oldItems=fxItems(old),le=[],oldDown=logDown(old);let worker=old.worker||"",notes=old.notes||"",down=Object.assign({},oldDown);
+      const head=rs.find(r=>r.ii===1&&r.si===1);if(head){worker=fxStr(head.g(FX.worker));notes=fxStr(head.g(FX.notes));DOWN.forEach(([k,lab],di)=>{const n=fxNum(head.g(FX.down+di));if(Number.isNaN(n))le.push(`${head.rn}행 비가동 ${lab}은 분 단위 숫자`);else down[k]=n||0})}
       const byItem=new Map();rs.forEach(r=>{if(!(r.ii>=1)){le.push(`${r.rn}행: 품번순번이 없습니다`);return}if(!byItem.has(r.ii))byItem.set(r.ii,[]);byItem.get(r.ii).push(r)});
       [...byItem.keys()].sort((a,b)=>a-b).forEach(ii=>{const rr=byItem.get(ii).slice().sort((a,b)=>(a.si>=1?a.si:1e9)-(b.si>=1?b.si:1e9)||a.rn-b.rn);
         if(ii>items.length+1){le.push(`${rr[0].rn}행: 품번순번 ${ii} 앞의 품번이 없습니다`);return}
-        const isNew=ii===items.length+1;if(isNew)items.push({partNo:"",lot:"",content:"",start:"",end:"",prod:null,ok:null,ng:null,down:Object.fromEntries(DOWN.map(([k])=>[k,0])),subs:[]});
+        const isNew=ii===items.length+1;if(isNew)items.push({partNo:"",lot:"",content:"",start:"",end:"",prod:null,ok:null,ng:null,subs:[]});
         const it=items[ii-1],hr=rr.find(r=>r.si===1);
         if(hr){const g=hr.g;it.partNo=fxStr(g(FX.partNo)).toUpperCase();it.lot=fxStr(g(FX.lot));
           const st0=fxTime(g(FX.start)),en0=fxTime(g(FX.end));if(st0===null)le.push(`${hr.rn}행 시작 시간 형식`);else it.start=st0;if(en0===null)le.push(`${hr.rn}행 종료 시간 형식`);else it.end=en0;
           [["prod","생산"],["ok","OK"],["ng","NG"]].forEach(([k,lab])=>{const n=fxNum(g(FX[k]));if(Number.isNaN(n))le.push(`${hr.rn}행 ${lab} 수량은 0 이상 숫자`);else it[k]=n});
-          DOWN.forEach(([k,lab],di)=>{const n=fxNum(g(FX.down+di));if(Number.isNaN(n))le.push(`${hr.rn}행 비가동 ${lab}은 분 단위 숫자`);else it.down[k]=n||0});
           if(!it.partNo)le.push(`${hr.rn}행: 품번이 비어 있습니다`);
           if(it.prod!=null&&it.ok!=null&&it.ng!=null&&it.ok+it.ng!==it.prod)warns.push(`${old.equipNo} ${old.date} ${shiftName(old.shift)} 품번${ii}: OK ${it.ok} + NG ${it.ng} ≠ 생산 ${it.prod}`)}
         else if(isNew)le.push(`${rr[0].rn}행: 새 품번순번 ${ii}는 하위순번 1 줄에 품번을 적어야 합니다`);
         it.subs=rr.map(r=>({partNo:fxStr(r.g(FX.subPart)).toUpperCase(),lot:fxStr(r.g(FX.subLot))})).filter(x=>x.partNo||x.lot)});
       if(le.length){errs.push(`${old.equipNo} ${old.date} ${shiftName(old.shift)}: `+le.join(", "));continue}
       const ch=[],add=(f,a,b)=>{a=a??"";b=b??"";if(String(a)!==String(b))ch.push({f,from:String(a),to:String(b)})};
-      add("작업자",old.worker,worker);add("특이사항",old.notes,notes);
+      add("작업자",old.worker,worker);add("특이사항",old.notes,notes);DOWN.forEach(([k,lab])=>add("비가동 "+lab,oldDown[k]||"",down[k]||""));
       items.forEach((it,i)=>{const o=oldItems[i]||{down:{},subs:[]},p=`품번${i+1} `;
         [["partNo","품번"],["lot","LOT"],["start","시작"],["end","종료"],["prod","생산"],["ok","OK"],["ng","NG"]].forEach(([k,lab])=>add(p+lab,o[k],it[k]));
-        DOWN.forEach(([k,lab])=>add(p+"비가동 "+lab,(o.down||{})[k]||"",it.down[k]||""));
         const n=Math.max(o.subs.length,it.subs.length);for(let j=0;j<n;j++){const a=o.subs[j]||{},b=it.subs[j]||{};add(`${p}하위부품${j+1} 품번`,a.partNo,b.partNo);add(`${p}하위부품${j+1} LOT`,a.lot,b.lot)}});
       if(!ch.length)continue;nChg+=ch.length;
       const edits=(old.edits||[]).concat([{at:fmtDate(now())+" "+fmtTime(now()),by:(st.user&&st.user.email)||"",via:"엑셀 수정 업로드",changes:ch.slice(0,300)}]).slice(-50);
-      const its=items.map(it=>({partNo:it.partNo,lot:it.lot,content:it.content||"",start:it.start,end:it.end,prod:it.prod,ok:it.ok,ng:it.ng,down:Object.fromEntries(DOWN.map(([k])=>[k,it.down[k]||0])),subs:it.subs}));
-      plan.push({id,old,ch,data:{worker,notes,items:its,subs:its.flatMap(it=>it.subs.map(x=>({partNo:x.partNo,lot:x.lot,for:it.partNo}))),edits,updatedBy:st.user.uid,updatedByName:userName()}})}
+      const its=items.map(it=>({partNo:it.partNo,lot:it.lot,content:it.content||"",start:it.start,end:it.end,prod:it.prod,ok:it.ok,ng:it.ng,subs:it.subs}));
+      plan.push({id,old,ch,data:{worker,notes,down:Object.fromEntries(DOWN.map(([k])=>[k,down[k]||0])),items:its,subs:its.flatMap(it=>it.subs.map(x=>({partNo:x.partNo,lot:x.lot,for:it.partNo}))),edits,updatedBy:st.user.uid,updatedByName:userName()}})}
     fx.plan=plan;
     const list=plan.slice(0,200).map(p=>`<tr><td class="l">${esc(p.old.date)} ${esc(shiftName(p.old.shift))}</td><td class="l mono">${esc(p.old.equipNo)}</td><td class="l">${p.ch.map(c=>`${esc(c.f)}: <s>${esc(c.from||"(빈칸)")}</s> → <b>${esc(c.to||"(빈칸)")}</b>`).join("<br>")}</td></tr>`).join("");
     box.innerHTML=`<div class="progress"><b>바뀐 일보 ${fmtN(plan.length)}건 · 바뀐 칸 ${fmtN(nChg)}개</b> (파일의 일보 ${fmtN(ids.length)}건 중)${errs.length?` · <span style="color:var(--ng)">오류로 건너뛸 일보 ${errs.length}건</span>`:""}</div>
@@ -2191,7 +2200,7 @@ async function arBackup(){if(!ar.logs||!ar.logs.length)return;if(!window.ExcelJS
   const sheet=(name,headers,rows,widths)=>{const ws=wb.addWorksheet(name,{views:[{state:"frozen",ySplit:3}]});ws.getCell(1,1).value=`작업일보 백업 ${f} ~ ${t} (${fmtN(logs.length)}건, ${fmtDate(now())} 백업)`;ws.getCell(1,1).font={bold:true,size:13};ws.columns=widths.map(w=>({width:w}));
     const hr=ws.getRow(3);headers.forEach((h,i)=>{const c=hr.getCell(i+1);c.value=h;c.font={bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFE8ECF0"}};c.border=box});
     rows.forEach((r,ri)=>{const row=ws.getRow(4+ri);r.forEach((v,i)=>{const c=row.getCell(i+1);c.value=v;c.border=box})});return ws};
-  const det=[];logs.forEach(l=>(l.items||[]).forEach((it,i)=>det.push([l.date,shiftName(l.shift),l.line,l.equipNo,l.worker||"",l.writer||"",l.status==="done"?"완료":"작업중",i+1,it.partNo||"",it.lot||"",it.start||"",it.end||"",workMin(it.start,it.end)??"",it.prod??"",it.ok??"",it.ng??"",...DOWN.map(([k])=>(it.down&&it.down[k])||""),i===0?(l.notes||""):""])));
+  const det=[];logs.forEach(l=>(l.items||[]).forEach((it,i)=>det.push([l.date,shiftName(l.shift),l.line,l.equipNo,l.worker||"",l.writer||"",l.status==="done"?"완료":"작업중",i+1,it.partNo||"",it.lot||"",it.start||"",it.end||"",workMin(it.start,it.end)??"",it.prod??"",it.ok??"",it.ng??"",...(i===0?(D=>DOWN.map(([k])=>D[k]||""))(logDown(l)):DOWN.map(()=>"")),i===0?(l.notes||""):""])));
   sheet("작업일보 상세",["작업일자","근무","작업반","설비","작업자","작성 반장","상태","순번","품번","LOT NO","시작","종료","작업시간(분)","생산","OK","NG",...DOWN.map(([,l])=>l),"특이사항"],det,[11,6,10,12,9,9,7,5,18,14,7,7,9,8,8,6,8,8,8,8,6,6,40]);
   const sub=[];logs.forEach(l=>{const per=(l.items||[]).some(i=>Array.isArray(i.subs));
     if(per)(l.items||[]).forEach(i=>(i.subs||[]).forEach(x=>sub.push([l.date,shiftName(l.shift),l.line,l.equipNo,i.partNo||"",x.partNo||"",x.lot||""])));
@@ -2227,7 +2236,7 @@ function buildFormSheet(wb,name,l){
     ws.getCell(r,4).value=t(it&&it.start);ws.getCell(r+1,4).value=t(it&&it.end);
     if(!it)continue;
     put(r,1,it.partNo);put(r,6,it.lot);put(r,7,it.content);put(r,9,it.prod);put(r,10,it.ok);put(r,11,it.ng);
-    DOWN.forEach(([k],j)=>{const v=it.down&&it.down[k];if(v)put(r,12+j,v)});
+    if(i===0&&l._down)DOWN.forEach(([k],j)=>{const v=l._down[k];if(v)put(r,12+j,v)});
     [1,6,7].forEach(c=>{ws.getCell(r,c).alignment=Object.assign({},ws.getCell(r,c).alignment,{wrapText:true,shrinkToFit:false})});
   }
   (l.subs||[]).slice(0,10).forEach((s,i)=>{const r=16+(i%5),c=i<5?[1,3]:[9,12];put(r,c[0],s.partNo);put(r,c[1],s.lot)});
@@ -2253,7 +2262,7 @@ async function exportForms(logs,fname){
   logs.forEach(l=>{let base=`${l.line}_${l.equipNo}${logs.some(o=>o!==l&&o.line===l.line&&o.equipNo===l.equipNo)?"_"+l.date.slice(5)+(l.shift==="야"?"야":"주"):""}`.replace(/[\\\/\?\*\[\]:]/g,"_").slice(0,28),n=2;
     const pages=formPages(l);
     pages.forEach((pgd,pg)=>{const b2=pages.length>1?base.slice(0,24)+`(${pg+1})`:base;let nm=b2;while(used.has(nm))nm=b2.slice(0,26)+"_"+n++;used.add(nm);
-      buildFormSheet(wb,nm,Object.assign({},l,{items:pgd.items,subs:pgd.subs,notes:pg===0?l.notes:"",_page:pages.length>1?`${pg+1}/${pages.length}`:""}))})});
+      buildFormSheet(wb,nm,Object.assign({},l,{items:pgd.items,subs:pgd.subs,notes:pg===0?l.notes:"",_down:pg===0?logDown(l):null,_page:pages.length>1?`${pg+1}/${pages.length}`:""}))})});
   await downloadWb(wb,fname);
 }
 
