@@ -709,6 +709,8 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
       <div class="fields">
         <label class="field"><span class="label">아이디</span><input id="r-id" class="mono" placeholder="예: park" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
         <label class="field"><span class="label">작업일보</span><select id="r-wl"></select></label>
+        <label class="field"><span class="label">작업일보 작성</span><select id="r-wlview"><option value="0">작성 가능</option><option value="1">보기 전용 (현황 모니터용)</option></select></label>
+        <label class="field"><span class="label">작업일보 근무</span><select id="r-wlshift"><option value="">주·야 전체</option><option value="주">주간만</option><option value="야">야간만</option></select></label>
         <label class="field"><span class="label">파괴검사 체크시트</span><select id="r-weld"><option value="0">사용 안 함</option><option value="1">사용</option></select></label>
         <label class="field"><span class="label">전장품 입고검사</span><select id="r-iqc"><option value="0">사용 안 함</option><option value="1">사용</option></select></label>
       </div>
@@ -962,7 +964,7 @@ async function firebaseApi(cfg){
 /* ---------------- 상태 ---------------- */
 const st={driveUrl:"",lines:LINES_DEFAULT.slice(),api:null,user:null,admin:false,offset:0,parts:[],insp:[],unsubMonth:null,month:"",roles:{},role:{weld:true,wl:"all",line:"",iqc:true},weldStarted:false};
 /* 계정 권한: settings/roles 의 users[이메일] = {weld:true|false, wl:"all"|"line"|"none", line:"용접1반"}. 없으면 전부 사용 */
-function computeRole(){if(st.admin)return{weld:true,wl:"all",line:"",iqc:true};const r=st.roles[(st.user&&st.user.email||"").toLowerCase()]||{};const wl=r.wl==="line"&&r.line?"line":(r.wl==="none"?"none":"all");return{weld:r.weld!==false,wl,line:wl==="line"?r.line:"",iqc:("iqc" in r?r.iqc:r.weld)!==false}}
+function computeRole(){if(st.admin)return{weld:true,wl:"all",line:"",iqc:true,view:false,shift:""};const r=st.roles[(st.user&&st.user.email||"").toLowerCase()]||{};const wl=r.wl==="line"&&r.line?"line":(r.wl==="none"?"none":"all");return{weld:r.weld!==false,wl,line:wl==="line"?r.line:"",iqc:("iqc" in r?r.iqc:r.weld)!==false,view:r.wlView===true,shift:(r.wlShift==="주"||r.wlShift==="야")?r.wlShift:""}}
 const wlLock=()=>st.role.wl==="line"?st.role.line:"";
 const modules=()=>[st.role.wl!=="none"&&"wl",st.role.weld&&"weld",st.role.iqc&&"iqc"].filter(Boolean);
 const now=()=>new Date(Date.now()+st.offset);
@@ -1016,6 +1018,7 @@ function applyRole(){
   const before=JSON.stringify(st.role);st.role=computeRole();const changed=before!==JSON.stringify(st.role);
   renderMenu();renderRoles();
   if(!st.user||!changed)return;
+  if(wl.inited)applyWlShiftLock();if(st.role.view&&location.hash==="#wl-edit")route();
   if(st.role.wl!=="none"){if(!wl.inited)wlInit();else{wl.dayDate="";watchWlDay();wl.stats=null;renderWlLines();renderBoard();renderEquip();renderStats()}}
   if(st.role.weld)startWeld();
   if(st.role.iqc)iqcStart();
@@ -1566,7 +1569,7 @@ function allLines(){const s=st.lines.slice();wl.equip.forEach(e=>{if(!s.includes
 
 function wlInit(){
   if(wl.inited)return;wl.inited=true;
-  const d=defaultShift();wl.date=d.date;wl.shift=d.shift;$("#w-date").value=wl.date;setShiftSeg();
+  const d=defaultShift();wl.date=d.date;wl.shift=st.role.shift||d.shift;$("#w-date").value=wl.date;setShiftSeg();applyWlShiftLock();setInterval(wlMonitorTick,60000);
   if(st.api.watchWlCfg)st.api.watchWlCfg(c=>{wl.cfg=c||{};renderWsCfg();if(wl.stats)renderStats()},()=>{});
   st.api.watchEquip(list=>{wl.equip=list;renderWlLines();renderBoard();renderEquip();if(location.hash==="#wl-edit"&&wl.edit)renderWlEdit()},e=>showBanner("설비 목록을 불러오지 못했습니다: "+st.api.errText(e)));
   st.api.watchBom(map=>{wl.bom=map||{};renderEquip();renderDatalists()},()=>{});
@@ -1600,7 +1603,15 @@ function renderDatalists(){
   $("#dl-subs").innerHTML=[...subs].sort().map(p=>`<option value="${esc(p)}">`).join("");
   $("#dl-workers").innerHTML=[...workers].sort().map(p=>`<option value="${esc(p)}">`).join("");
 }
-function setShiftSeg(){document.querySelectorAll("#w-shift button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.s===wl.shift)))}
+function setShiftSeg(){document.querySelectorAll("#w-shift button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.s===wl.shift));b.disabled=!!st.role.shift&&b.dataset.s!==st.role.shift})}
+/* 근무 고정 계정(주간만/야간만): 현황·실적 근무를 고정. 보기 전용 모니터는 날짜가 바뀌면 자동으로 오늘로 */
+function applyWlShiftLock(){const S=st.role.shift,ws=$("#ws-shift");{const h=$("#w-cardhint");if(h)h.hidden=wlView!=="card"||!!st.role.view}
+  if(S){if(wl.inited&&wl.shift!==S){wl.shift=S;setShiftSeg();renderBoard()}else setShiftSeg();ws.value=S;ws.disabled=true;if(wl.stats)renderStats()}
+  else{ws.disabled=false;setShiftSeg()}}
+let wlAutoDay="";
+function wlMonitorTick(){if(!wl.inited||!st.role.view)return;const d=defaultShift(),t=d.date,sh=st.role.shift||d.shift;
+  if(wlAutoDay&&wl.date!==wlAutoDay)return; /* 사용자가 날짜를 직접 바꾸면 자동 넘김 멈춤 */
+  if(wl.date!==t||wl.shift!==sh){wl.date=t;wl.shift=sh;$("#w-date").value=t;setShiftSeg();watchWlDay();renderBoard()}wlAutoDay=t}
 
 /* ---------- 설비 현황 ---------- */
 function logStatus(l){return l?(l.status==="done"?"done":"started"):"none"}
@@ -1622,12 +1633,12 @@ function eqCardHtml({eq,log}){
   return `<button type="button" class="eqcard s-${s}" data-eq="${esc(eq.id)}"${log?` data-log="${esc(log.id)}"`:""}>
     <span class="no"><span>${esc(eq.no)}</span><span class="pill ${pc}">${pl}</span></span>
     ${log?`<span class="meta">${esc(log.worker||"작업자 미입력")}${eq.gone?" · 삭제된 설비":""}</span><span class="meta mono">${esc(items.map(it=>it.partNo).filter(Boolean).join(", "))}</span>`:`<span class="meta">${eq.gone?"삭제된 설비":"&nbsp;"}</span>`}
-    ${s==="done"?`<span class="q">생산 ${fmtN(prod)}${ng?` · <span style="color:var(--ng)">NG ${fmtN(ng)}</span>`:""}${down?` · 비가동 ${down}분`:""}</span>`:s==="started"?`<span class="go">${starts[0]?esc(starts[0])+" 시작 · ":""}눌러서 완료수량 입력</span>`:`<span class="go">눌러서 작성</span>`}
+    ${s==="done"?`<span class="q">생산 ${fmtN(prod)}${ng?` · <span style="color:var(--ng)">NG ${fmtN(ng)}</span>`:""}${down?` · 비가동 ${down}분`:""}</span>`:s==="started"?`<span class="go">${starts[0]?esc(starts[0])+" 시작":""}${st.role.view?(starts[0]?"":"작업중"):(starts[0]?" · ":"")+"눌러서 완료수량 입력"}</span>`:`<span class="go">${st.role.view?"미작성":"눌러서 작성"}</span>`}
   </button>`;
 }
 /* ---------- 설비 현황 그래프 (반별 실시간) ---------- */
 let wlView=ls.get("wl.view")==="chart"?"chart":"card";
-function setWlView(v){wlView=v;ls.set("wl.view",v);document.querySelectorAll("#w-view button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===v)));$("#w-board").hidden=v!=="card";$("#w-cardhint").hidden=v!=="card";$("#w-chart").hidden=v!=="chart";renderBoard()}
+function setWlView(v){wlView=v;ls.set("wl.view",v);document.querySelectorAll("#w-view button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===v)));$("#w-board").hidden=v!=="card";$("#w-cardhint").hidden=v!=="card"||!!st.role.view;$("#w-chart").hidden=v!=="chart";renderBoard()}
 function sumLogs(xs){const a={prod:0,ok:0,ng:0,down:0};xs.forEach(({log})=>((log&&log.items)||[]).forEach(it=>{a.prod+=it.prod||0;a.ok+=it.ok||0;a.ng+=it.ng||0;a.down+=downSum(it)}));return a}
 function renderChart(){
   const box=$("#w-chart");if(!box||box.hidden)return;
@@ -1689,10 +1700,10 @@ function renderBoard(){
   }).join("");
 }
 $("#w-date").addEventListener("change",()=>{if(!$("#w-date").value)return;wl.date=$("#w-date").value;watchWlDay();renderBoard()});
-$("#w-shift").addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(!b)return;wl.shift=b.dataset.s;setShiftSeg();renderBoard()});
+$("#w-shift").addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(!b||(st.role.shift&&b.dataset.s!==st.role.shift))return;wl.shift=b.dataset.s;setShiftSeg();renderBoard()});
 $("#w-line").addEventListener("change",()=>{ls.set("wl.line",$("#w-line").value);renderBoard()});
 $("#w-type").addEventListener("change",renderBoard);
-$("#w-board").addEventListener("click",e=>{const b=e.target.closest(".eqcard");if(b)openWlEditor(b.dataset.eq,b.dataset.log)});
+$("#w-board").addEventListener("click",e=>{const b=e.target.closest(".eqcard");if(!b)return;if(st.role.view){toast("보기 전용 계정입니다");return}openWlEditor(b.dataset.eq,b.dataset.log)});
 $("#w-xlsx").addEventListener("click",async()=>{
   const L=$("#w-line").value,logs=wl.day.filter(l=>l.shift===wl.shift&&(!L||l.line===L)).sort(byLineEq);
   if(!logs.length)return;const btn=$("#w-xlsx");btn.disabled=true;
@@ -2382,7 +2393,7 @@ $("#eq-tpl").addEventListener("click",async()=>{
 });
 
 /* ---------- 계정별 권한 (관리자) ---------- */
-function roleText(r){const w=r.wl==="line"?`작업일보 ${r.line}만`:r.wl==="none"?"작업일보 사용 안 함":"작업일보 전체 반";return `${w} · 파괴검사 ${r.weld===false?"사용 안 함":"사용"} · 입고검사 ${(("iqc" in r)?r.iqc:r.weld)===false?"사용 안 함":"사용"}`}
+function roleText(r){const w=(r.wl==="line"?`작업일보 ${r.line}만`:r.wl==="none"?"작업일보 사용 안 함":"작업일보 전체 반")+(r.wl!=="none"&&r.wlView===true?" (보기 전용)":"")+(r.wl!=="none"&&r.wlShift?` · ${r.wlShift==="야"?"야간":"주간"}만`:"");return `${w} · 파괴검사 ${r.weld===false?"사용 안 함":"사용"} · 입고검사 ${(("iqc" in r)?r.iqc:r.weld)===false?"사용 안 함":"사용"}`}
 function renderRoles(){
   const box=$("#roleAdmin");if(!box)return;box.hidden=!st.admin;{const a=$("#wlArchive");if(a)a.hidden=!st.admin;arInit();const fx=$("#wlFix");if(fx)fx.hidden=!st.admin;fxInit()}if(!st.admin)return;
   const sel=$("#r-wl"),pv=sel.value;
@@ -2394,7 +2405,7 @@ function renderRoles(){
 $("#roleList").addEventListener("click",async e=>{
   if(!st.admin)return;
   const ed=e.target.closest("[data-redit]");
-  if(ed){const em=ed.dataset.redit,r=st.roles[em]||{};$("#r-id").value=em.endsWith("@"+ID_DOMAIN)?em.split("@")[0]:em;$("#r-wl").value=r.wl==="line"?"line:"+r.line:(r.wl||"all");$("#r-weld").value=r.weld===false?"0":"1";$("#r-iqc").value=(("iqc" in r)?r.iqc:r.weld)===false?"0":"1";$("#r-id").scrollIntoView({block:"center"});return}
+  if(ed){const em=ed.dataset.redit,r=st.roles[em]||{};$("#r-id").value=em.endsWith("@"+ID_DOMAIN)?em.split("@")[0]:em;$("#r-wl").value=r.wl==="line"?"line:"+r.line:(r.wl||"all");$("#r-weld").value=r.weld===false?"0":"1";$("#r-iqc").value=(("iqc" in r)?r.iqc:r.weld)===false?"0":"1";$("#r-wlview").value=r.wlView===true?"1":"0";$("#r-wlshift").value=r.wlShift||"";$("#r-id").scrollIntoView({block:"center"});return}
   const b=e.target.closest("[data-rdel]");if(!b)return;
   if(b.textContent!=="확인"){b.textContent="확인";setTimeout(()=>{if(b.isConnected)b.textContent="삭제"},3000);return}
   const users=Object.assign({},st.roles);delete users[b.dataset.rdel];
@@ -2404,7 +2415,7 @@ $("#r-save").addEventListener("click",async()=>{
   if(!st.admin)return;
   const raw=$("#r-id").value.trim();if(!raw){toast("아이디를 입력하세요");return}
   const em=toLoginEmail(raw);if(ADMIN_EMAILS.includes(em)){toast("관리자 계정은 제한할 수 없습니다");return}
-  const v=$("#r-wl").value,r={weld:$("#r-weld").value==="1",iqc:$("#r-iqc").value==="1",wl:v.startsWith("line:")?"line":v,line:v.startsWith("line:")?v.slice(5):""};
+  const v=$("#r-wl").value,r={weld:$("#r-weld").value==="1",iqc:$("#r-iqc").value==="1",wl:v.startsWith("line:")?"line":v,line:v.startsWith("line:")?v.slice(5):"",wlView:$("#r-wlview").value==="1",wlShift:$("#r-wlshift").value};
   if(r.wl==="none"&&!r.weld&&!r.iqc&&!confirmArm("r-save")){toast("모든 메뉴를 막으면 이 계정은 아무것도 못 씁니다. 맞으면 한 번 더 누르세요");return}
   try{await st.api.setRoles(Object.assign({},st.roles,{[em]:r}));$("#r-id").value="";toast(`${raw}: ${roleText(r)}`)}catch(err){toast("저장하지 못했습니다: "+st.api.errText(err))}
 });
@@ -2835,6 +2846,7 @@ function route(){
     if((ROUTES[v]==="weld"&&!st.role.weld)||(ROUTES[v]==="wl"&&st.role.wl==="none")||(ROUTES[v]==="iqc"&&!st.role.iqc)||(v==="wl-eq"&&!st.admin))v="home";
     if(v==="home"&&ms.length===1)v={wl:"wl",weld:"new",iqc:"iqc"}[ms[0]];
     if(location.hash.slice(1)!==v)history.replaceState(null,"",location.pathname+location.search+"#"+v)}
+  if(v==="wl-edit"&&st.role.view){wl.edit=null}
   if(v==="wl-edit"&&!wl.edit){v="wl";history.replaceState(null,"",location.pathname+location.search+"#wl")}
   if(v!=="wl-edit"&&wl.edit&&!wl.saving&&!wl.edit._dirty)wl.edit=null;
   if(v==="iqc-edit"&&!iq.edit){v="iqc";history.replaceState(null,"",location.pathname+location.search+"#iqc")}
