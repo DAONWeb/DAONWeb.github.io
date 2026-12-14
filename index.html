@@ -211,6 +211,13 @@ header.top{align-items:center}
 
 /* ===== 작업일보 ===== */
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:44px}
+.seg>button[hidden]{display:none}
+dialog#wlViewDlg{border:1px solid var(--line);border-radius:var(--r);padding:0;width:min(720px,94vw);max-height:88vh;background:var(--surface);color:var(--text)}
+dialog#wlViewDlg::backdrop{background:rgba(0,0,0,.45)}
+#wlViewDlg .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface)}
+#wlViewDlg .bd{padding:12px 16px;display:grid;gap:10px;overflow:auto}
+#wlViewDlg .it{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:6px}
+#wlViewDlg table{width:100%;border-collapse:collapse;font-size:13px}#wlViewDlg td,#wlViewDlg th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}.seg:has(>button[hidden]){grid-template-columns:1fr}
 .seg button{border:0;background:var(--surface);font-weight:700}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
@@ -1603,7 +1610,7 @@ function renderDatalists(){
   $("#dl-subs").innerHTML=[...subs].sort().map(p=>`<option value="${esc(p)}">`).join("");
   $("#dl-workers").innerHTML=[...workers].sort().map(p=>`<option value="${esc(p)}">`).join("");
 }
-function setShiftSeg(){document.querySelectorAll("#w-shift button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.s===wl.shift));b.disabled=!!st.role.shift&&b.dataset.s!==st.role.shift})}
+function setShiftSeg(){document.querySelectorAll("#w-shift button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.s===wl.shift));b.hidden=!!st.role.shift&&b.dataset.s!==st.role.shift})}
 /* 근무 고정 계정(주간만/야간만): 현황·실적 근무를 고정. 보기 전용 모니터는 날짜가 바뀌면 자동으로 오늘로 */
 function applyWlShiftLock(){const S=st.role.shift,ws=$("#ws-shift");{const h=$("#w-cardhint");if(h)h.hidden=wlView!=="card"||!!st.role.view}
   if(S){if(wl.inited&&wl.shift!==S){wl.shift=S;setShiftSeg();renderBoard()}else setShiftSeg();ws.value=S;ws.disabled=true;if(wl.stats)renderStats()}
@@ -1703,7 +1710,22 @@ $("#w-date").addEventListener("change",()=>{if(!$("#w-date").value)return;wl.dat
 $("#w-shift").addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(!b||(st.role.shift&&b.dataset.s!==st.role.shift))return;wl.shift=b.dataset.s;setShiftSeg();renderBoard()});
 $("#w-line").addEventListener("change",()=>{ls.set("wl.line",$("#w-line").value);renderBoard()});
 $("#w-type").addEventListener("change",renderBoard);
-$("#w-board").addEventListener("click",e=>{const b=e.target.closest(".eqcard");if(!b)return;if(st.role.view){toast("보기 전용 계정입니다");return}openWlEditor(b.dataset.eq,b.dataset.log)});
+$("#w-board").addEventListener("click",e=>{const b=e.target.closest(".eqcard");if(!b)return;if(st.role.view){showWlView(b.dataset.eq,b.dataset.log);return}openWlEditor(b.dataset.eq,b.dataset.log)});
+/* 보기 전용 계정: 일보 내용을 읽기 전용 창으로 보여 줌 (작성·수정 없음) */
+function showWlView(eqId,logId){const log=logId&&(wl.day||[]).find(x=>x.id===logId),eq=wl.equip.find(e=>e.id===eqId)||{};
+  if(!log){toast(`${eq.no||"이 설비"}: 아직 작성된 일보가 없습니다`);return}
+  const items=fxItems(log),dlg=$("#wlViewDlg"),v=x=>x==null||x===""?"-":esc(String(x));
+  $("#wv-title").textContent=`${log.equipNo} · ${log.date} ${shiftName(log.shift)} · ${log.line}`;
+  $("#wv-body").innerHTML=`<div class="row" style="gap:12px;flex-wrap:wrap"><span class="pill ${ST_LABEL[logStatus(log)][0]}">${ST_LABEL[logStatus(log)][1]}</span><span>작업자 <b>${v(log.worker)}</b></span>${log.writer?`<span class="progress">작성 ${v(log.writer)}</span>`:""}<span class="progress">보기 전용</span></div>`+
+    items.map((it,i)=>{const w=workMin(it.start,it.end),meal=mealMin(it.start,it.end),dn=DOWN.filter(([k])=>(it.down||{})[k]).map(([k,l])=>`${l} ${it.down[k]}분`);
+      return `<div class="it"><div><b>품번 ${i+1}</b> <span class="mono">${v(it.partNo)}</span> · LOT <span class="mono">${v(it.lot)}</span></div>
+      <div class="progress">시작 ${v(it.start)} · 종료 ${v(it.end)}${w!=null?` · 작업시간 ${hm(w)}${meal?` (식사 ${meal}분 제외)`:""}`:""}</div>
+      <div>생산 <b>${v(it.prod)}</b> · OK ${v(it.ok)} · NG <span style="color:${it.ng?"var(--ng)":"inherit"}">${v(it.ng)}</span>${dn.length?` · 비가동 ${esc(dn.join(", "))}`:""}</div>
+      ${it.subs.length?`<table><thead><tr><th>하위부품 품번</th><th>LOT (입고일)</th></tr></thead><tbody>${it.subs.map(x=>`<tr><td class="mono">${v(x.partNo)}</td><td class="mono">${v(x.lot)}</td></tr>`).join("")}</tbody></table>`:`<div class="progress">하위부품 없음</div>`}</div>`}).join("")+
+    (log.notes?`<div class="it"><b>특이사항</b><div style="white-space:pre-wrap">${esc(log.notes)}</div></div>`:"");
+  if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","")}
+$("#wv-close").addEventListener("click",()=>$("#wlViewDlg").close());
+$("#wlViewDlg").addEventListener("click",e=>{if(e.target.id==="wlViewDlg")e.target.close()});
 $("#w-xlsx").addEventListener("click",async()=>{
   const L=$("#w-line").value,logs=wl.day.filter(l=>l.shift===wl.shift&&(!L||l.line===L)).sort(byLineEq);
   if(!logs.length)return;const btn=$("#w-xlsx");btn.disabled=true;
@@ -2870,5 +2892,6 @@ window.addEventListener("hashchange",route);
 function renderAll(){renderLineSelects();renderLines();renderPartSelects();renderSlots();renderParts();renderSheet();renderWlLines();renderBoard();renderEquip();renderStats();renderHomeWeld();renderMenu();renderRoles();renderIqcPick();renderIqcParts();renderIqcList()}
 start();
 </script>
+<dialog id="wlViewDlg"><div class="hd"><b id="wv-title"></b><button class="btn small" type="button" id="wv-close">닫기</button></div><div class="bd" id="wv-body"></div></dialog>
 </body>
 </html>
