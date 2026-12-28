@@ -331,6 +331,25 @@ table.stat td.bad{color:var(--ng);font-weight:700}
 #v-wl-edit .sticky-save .row{flex:1 1 100%;display:grid;grid-template-columns:auto 1fr 1.3fr}
 #v-wl-edit .sticky-save .row .btn[hidden]+.btn{grid-column:span 2}
 
+/* ===== 비가동 ===== */
+.dnev{border:1px solid var(--line);border-left:5px solid var(--warn);border-radius:var(--r);padding:12px;display:grid;gap:10px;background:var(--surface)}
+.dnev .field select,.dnq select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 10px}
+.dnst{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted)}
+.gr{display:inline-block;min-width:22px;text-align:center;padding:1px 7px;border-radius:6px;font-weight:800;font-size:12px;font-family:var(--font-mono);background:var(--sunk);color:var(--fg)}
+.gr.A{background:var(--ng-bg);color:var(--ng)}.gr.B{background:var(--warn-bg);color:var(--warn)}.gr.C{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
+dialog.dlg{border:1px solid var(--line);border-radius:var(--r);padding:0;width:min(720px,94vw);max-height:88vh;background:var(--surface);color:var(--fg)}
+dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
+.dlg .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.dlg .bd{padding:12px 16px;display:grid;gap:12px}
+.dnkv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px}.dnkv dt{color:var(--muted)}.dnkv dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.dnq{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+table.dntab{white-space:normal}table.dntab th,table.dntab td{text-align:center;vertical-align:middle;white-space:nowrap}table.dntab td.w{white-space:normal;text-align:left;min-width:130px}
+table.dntab tr[data-dnk]{cursor:pointer}table.dntab tr[data-dnk]:hover td{background:var(--sunk)}
+#dn-pend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+#dn-pend .eqcard .meta{white-space:normal}
+.eqcard.s-chg{border-left-color:var(--accent)}
+.pill.info{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
+
 /* ===== 로그인 화면 ===== */
 #v-login{max-width:1000px;padding:5vh 0 24px;display:grid;gap:22px}
 .lg-head{text-align:center;display:grid;gap:4px}
@@ -487,6 +506,13 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
   <a href="#wl" data-v="wl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>설비 현황</a>
   <a href="#wl-stats" data-v="wl-stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>실적</a>
   <a href="#wl-eq" data-v="wl-eq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>설비·권한</a>
+  <a href="#dn-w" data-v="dn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>비가동 대장</a>
+</nav>
+<nav class="tabs" id="nav-dn" aria-label="비가동 관리대장 화면 전환" hidden>
+  <a href="#dn-w" data-v="dn-w">용접설비</a>
+  <a href="#dn-a" data-v="dn-a">조립설비</a>
+  <a href="#dn-o" data-v="dn-o">기타설비</a>
+  <a href="#wl" data-v="wl" id="dn-towl">작업일보</a>
 </nav>
 <nav class="tabs" id="nav-iqc" aria-label="입고검사 화면 전환" hidden>
   <a href="#iqc" data-v="iqc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/><path d="M8 14l2 2 4-4" stroke-width="2.4"/></svg>검사 등록</a>
@@ -511,6 +537,11 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
       <a class="menu-card" href="#wl">
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9z"/><path d="M8 5H5v16h14V5h-3"/><path d="M8 12h8M8 16h5"/></svg></span>
         <span><b>작업일보</b><span class="d">설비별 작업 시작·완료 입력, 반별 설비별 실적</span><span class="st" id="homeWl"></span></span>
+        <span class="arrow">›</span>
+      </a>
+      <a class="menu-card" href="#dn-w">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg></span>
+        <span><b>비가동 관리대장</b><span class="d">용접 · 조립 · 기타설비 비가동 이력, 등급 · 초품 품질확인</span><span class="st" id="homeDn"></span></span>
         <span class="arrow">›</span>
       </a>
       <a class="menu-card" href="#new">
@@ -717,6 +748,8 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
         <label class="field"><span class="label">아이디</span><input id="r-id" class="mono" placeholder="예: park" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
         <label class="field"><span class="label">작업일보</span><select id="r-wl"></select></label>
         <label class="field"><span class="label">작업일보 작성</span><select id="r-wlview"><option value="0">작성 가능</option><option value="1">보기 전용 (현황 모니터용)</option></select></label>
+        <label class="field"><span class="label">설비·품번 관리</span><select id="r-wlmaster"><option value="0">안 함</option><option value="1">허용 (설비·생산품번·BOM 등록)</option></select></label>
+        <label class="field"><span class="label">비가동 품질확인</span><select id="r-dnqc"><option value="0">안 함 (대장 보기만)</option><option value="1">허용 (품질 담당)</option></select></label>
         <label class="field"><span class="label">작업일보 근무</span><select id="r-wlshift"><option value="">주·야 전체</option><option value="주">주간만</option><option value="야">야간만</option></select></label>
         <label class="field"><span class="label">파괴검사 체크시트</span><select id="r-weld"><option value="0">사용 안 함</option><option value="1">사용</option></select></label>
         <label class="field"><span class="label">전장품 입고검사</span><select id="r-iqc"><option value="0">사용 안 함</option><option value="1">사용</option></select></label>
@@ -750,6 +783,25 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
       <div class="row"><button class="btn small" id="ar-load" type="button">조회</button><button class="btn small" id="ar-bak" type="button" disabled>① 백업 엑셀 내려받기</button><button class="btn small danger" id="ar-del" type="button" disabled>② 웹에서 삭제</button></div>
       <div class="progress" id="ar-note"></div>
     </div>
+  </section>
+
+  <!-- ===== 비가동 관리대장 ===== -->
+  <section class="view" id="v-dn" hidden>
+    <div class="panel">
+      <div class="ihead"><h2 id="dn-title"></h2><span class="progress" id="dn-basis"></span></div>
+      <div class="fields">
+        <label class="field"><span class="label">월</span><input type="month" id="dn-month"></label>
+        <label class="field"><span class="label">작업반</span><select id="dn-line"></select></label>
+        <label class="field"><span class="label">상태</span><select id="dn-stat"><option value="">전체</option><option value="open">정지 중</option><option value="wait">품질확인 대기</option><option value="chg">확인 필요</option><option value="ng">NG</option><option value="ok">확인 완료</option></select></label>
+      </div>
+      <div class="row" style="justify-content:space-between"><div class="sumline" id="dn-sum"></div><div class="row"><button class="btn small" id="dn-xlsx" type="button">이 달 대장 엑셀</button><button class="btn small" id="dn-xlsy" type="button">연간 대장 엑셀</button></div></div>
+      <div class="help" id="dn-trial" hidden>시험 기간 기록입니다. 정식 대장은 2027년 1월 1일 작업일보부터 시작합니다.</div>
+    </div>
+    <div class="panel" id="dn-pendbox" hidden><h2>처리할 건</h2><div id="dn-pend"></div></div>
+    <div class="panel"><h2>비가동 이력</h2><div class="scroller" id="dn-list"></div></div>
+    <div class="panel"><h2>월 집계</h2><div class="progress" id="dn-aggnote"></div><div class="scroller" id="dn-agg"></div><div class="scroller" id="dn-top"></div></div>
+    <div class="panel"><h2>월 검토</h2><div class="progress" id="dn-rev"></div><div class="row"><button class="btn" id="dn-revbtn" type="button" hidden>이 달 이력 검토 완료</button></div></div>
+    <div class="panel" id="dn-cfg" hidden><h2>대장 기준 시간</h2><div class="progress">이 시간보다 짧은 B·C등급과 기타설비 비가동은 작업일보에만 남고 대장에 올라가지 않습니다. A등급은 시간과 관계없이 올라갑니다. 바꾼 기준은 그 뒤에 저장하는 일보부터 적용됩니다.</div><div class="row"><input type="number" id="dn-min" min="0" max="600" class="mono" style="width:90px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)"> 분 미만 제외 <button class="btn small primary" id="dn-minsave" type="button">저장</button></div></div>
   </section>
 
   <!-- ===== 입고검사: 검사 등록 (품번 고르기) ===== -->
@@ -953,6 +1005,13 @@ async function firebaseApi(cfg){
     async delWlMany(ids,onProg){for(let i=0;i<ids.length;i+=400){const b=F.writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(F.doc(db,"worklogs",id)));await b.commit();if(onProg)onProg(Math.min(i+400,ids.length))}},
     getLast:async key=>{const s=await F.getDoc(F.doc(db,"wlLast",key));return s.exists()?s.data():null},
     setLast:(key,d)=>F.setDoc(F.doc(db,"wlLast",key),d),
+    /* 비가동 관리대장: 내용은 작업일보(worklogs.downs), 품질확인은 downchk, 월 검토는 dnReview */
+    watchDnLogs:(month,line,cb,err)=>F.onSnapshot(F.query(F.collection(db,"worklogs"),...[F.where("dnMonth","==",month)].concat(line?[F.where("line","==",line)]:[])),s=>cb(s.docs.map(wlDoc)),err),
+    watchDnChk:(month,line,cb,err)=>F.onSnapshot(F.query(F.collection(db,"downchk"),...[F.where("month","==",month)].concat(line?[F.where("line","==",line)]:[])),s=>cb(s.docs.map(d=>{const x=d.data();x.id=d.id;x.atMs=x.at?x.at.toMillis():Date.now();delete x.at;return x})),err),
+    getDnMonth:async(month,line)=>{const w=f=>[F.where(f,"==",month)].concat(line?[F.where("line","==",line)]:[]);const [a,b]=await Promise.all([F.getDocs(F.query(F.collection(db,"worklogs"),...w("dnMonth"))),F.getDocs(F.query(F.collection(db,"downchk"),...w("month")))]);return{logs:a.docs.map(wlDoc),chks:b.docs.map(d=>{const x=d.data();x.id=d.id;x.atMs=x.at?x.at.toMillis():0;delete x.at;return x})}},
+    setDnChk:(id,d)=>F.setDoc(F.doc(db,"downchk",id),Object.assign({},d,{at:F.serverTimestamp()})),
+    watchDnReview:(month,cb,err)=>F.onSnapshot(F.query(F.collection(db,"dnReview"),F.where("month","==",month)),s=>cb(s.docs.map(d=>{const x=d.data();x.id=d.id;x.atMs=x.at?x.at.toMillis():Date.now();delete x.at;return x})),err),
+    setDnReview:(id,d)=>F.setDoc(F.doc(db,"dnReview",id),Object.assign({},d,{at:F.serverTimestamp()})),
     /* 전장품 입고검사 */
     watchIqcParts:(cb,err)=>F.onSnapshot(F.doc(db,"settings","iqcParts"),s=>cb(s.exists()?(s.data().list||[]):[]),err),
     setIqcParts:list=>F.setDoc(F.doc(db,"settings","iqcParts"),{list}),
@@ -971,9 +1030,13 @@ async function firebaseApi(cfg){
 /* ---------------- 상태 ---------------- */
 const st={driveUrl:"",lines:LINES_DEFAULT.slice(),api:null,user:null,admin:false,offset:0,parts:[],insp:[],unsubMonth:null,month:"",roles:{},role:{weld:true,wl:"all",line:"",iqc:true},weldStarted:false};
 /* 계정 권한: settings/roles 의 users[이메일] = {weld:true|false, wl:"all"|"line"|"none", line:"용접1반"}. 없으면 전부 사용 */
-function computeRole(){if(st.admin)return{weld:true,wl:"all",line:"",iqc:true,view:false,shift:""};const r=st.roles[(st.user&&st.user.email||"").toLowerCase()]||{};const wl=r.wl==="line"&&r.line?"line":(r.wl==="none"?"none":"all");return{weld:r.weld!==false,wl,line:wl==="line"?r.line:"",iqc:("iqc" in r?r.iqc:r.weld)!==false,view:r.wlView===true,shift:(r.wlShift==="주"||r.wlShift==="야")?r.wlShift:""}}
+/* 설비·품번 관리: 관리자 또는 권한에서 "설비·품번 관리"를 허용한 계정 (설비·생산품번·BOM만, 계정 권한·엑셀 수정·보관은 관리자만) */
+function canMaster(){return !!(st.admin||(st.role&&st.role.master))}
+function computeRole(){if(st.admin)return{weld:true,wl:"all",line:"",iqc:true,view:false,shift:"",master:true,dnQc:true};const r=st.roles[(st.user&&st.user.email||"").toLowerCase()]||{};const wl=r.wl==="line"&&r.line?"line":(r.wl==="none"?"none":"all");return{weld:r.weld!==false,wl,line:wl==="line"?r.line:"",iqc:("iqc" in r?r.iqc:r.weld)!==false,view:r.wlView===true,dnQc:r.dnQc===true,master:r.wlMaster===true&&r.wlView!==true&&r.wl!=="none",shift:(r.wlShift==="주"||r.wlShift==="야")?r.wlShift:""}}
 const wlLock=()=>st.role.wl==="line"?st.role.line:"";
-const modules=()=>[st.role.wl!=="none"&&"wl",st.role.weld&&"weld",st.role.iqc&&"iqc"].filter(Boolean);
+/* 비가동 대장 보기: 작업일보를 쓰는 계정 또는 품질확인 계정. 작업일보만 쓰는 계정(반장)은 첫 화면 메뉴 대신 작업일보 탭의 "비가동 대장"으로 들어감 */
+const canDn=()=>st.role.wl!=="none"||!!st.role.dnQc;
+const modules=()=>{const m=[st.role.wl!=="none"&&"wl",st.role.weld&&"weld",st.role.iqc&&"iqc"].filter(Boolean);if(st.role.dnQc||(canDn()&&m.length>1))m.push("dn");return m};
 const now=()=>new Date(Date.now()+st.offset);
 const draft={id:null,slots:{},busy:{}};
 function newDraft(){draft.id=st.api.newId();draft.slots={};draft.busy={}}
@@ -1014,6 +1077,7 @@ async function onUser(u){
   if(st.role.wl!=="none")wlInit();
   if(st.role.weld)startWeld();
   if(st.role.iqc)iqcStart();
+  if(canDn())dnStart();
 }
 /* 파괴검사 기록 읽기는 파괴검사 권한이 있는 계정만 시작 */
 async function startWeld(){
@@ -1029,13 +1093,14 @@ function applyRole(){
   if(st.role.wl!=="none"){if(!wl.inited)wlInit();else{wl.dayDate="";watchWlDay();wl.stats=null;renderWlLines();renderBoard();renderEquip();renderStats()}}
   if(st.role.weld)startWeld();
   if(st.role.iqc)iqcStart();
+  if(canDn())dnStart();else dnStop();
   route();
 }
 function renderMenu(){
-  $("a.menu-card[href='#new']").hidden=!st.role.weld;$("a.menu-card[href='#iqc']").hidden=!st.role.iqc;$("a.menu-card[href='#wl']").hidden=st.role.wl==="none";
+  $("a.menu-card[href='#new']").hidden=!st.role.weld;$("a.menu-card[href='#iqc']").hidden=!st.role.iqc;$("a.menu-card[href='#wl']").hidden=st.role.wl==="none";$("a.menu-card[href='#dn-w']").hidden=!modules().includes("dn");$("#dn-towl").hidden=st.role.wl==="none";$("#nav-dn").style.gridTemplateColumns=`repeat(${st.role.wl==="none"?3:4},1fr)`;
   const n=modules().length;$("#hello").textContent=n?`${userName()}님, 할 일을 고르세요.${wlLock()?` (작업일보: ${wlLock()} 전용)`:""}`:`${userName()}님 계정에는 사용할 수 있는 메뉴가 없습니다. 관리자에게 문의하세요.`;
   const d=now();$("#heroSub").textContent=`${BRAND.company} · ${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}. (${"일월화수목금토"[d.getDay()]})`;
-  const nav=$("#nav-wl");nav.querySelector("a[data-v='wl-eq']").hidden=!st.admin;nav.style.gridTemplateColumns=`repeat(${st.admin?3:2},1fr)`;
+  const nav=$("#nav-wl");nav.querySelector("a[data-v='wl-eq']").hidden=!canMaster();nav.style.gridTemplateColumns=`repeat(${canMaster()?4:3},1fr)`;
 }
 function userName(){const u=st.user;return u?(u.displayName||(u.email||"").split("@")[0]):""}
 function showBanner(t){if(!st.user)return;const b=$("#banner");b.textContent=t;b.hidden=false}
@@ -1043,7 +1108,7 @@ function tick(){const d=now();$("#clock").textContent=`${fmtDate(d)} ${fmtTime(d
 
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#lg-err").textContent="";$("#lg-btn").disabled=true;
   try{await st.api.login(toLoginEmail($("#lg-email").value),$("#lg-pw").value)}catch(err){$("#lg-err").textContent=st.api.errText(err)}$("#lg-btn").disabled=false});
-$("#logout").addEventListener("click",()=>{stopCam();history.replaceState(null,"",location.pathname+location.search+"#home");wl.edit=null;st.weldStarted=false;if(iq.unsub){iq.unsub();iq.unsub=null}if(iq.unsubDay){iq.unsubDay();iq.unsubDay=null}iq.dayMonth="";iq.started=false;iq.month="";iq.edit=null;st.api.logout()});
+$("#logout").addEventListener("click",()=>{stopCam();history.replaceState(null,"",location.pathname+location.search+"#home");wl.edit=null;st.weldStarted=false;if(iq.unsub){iq.unsub();iq.unsub=null}if(iq.unsubDay){iq.unsubDay();iq.unsubDay=null}iq.dayMonth="";iq.started=false;iq.month="";iq.edit=null;dnStop();st.api.logout()});
 $("#homeBtn").addEventListener("click",()=>{location.hash="#home"});
 
 /* ---------------- 구글 드라이브 사진 저장 ---------------- */
@@ -1525,7 +1590,25 @@ $("#p-tpl").addEventListener("click",async()=>{
    ========================================================= */
 /* 한 일보의 품번 수 제한 없음. 하위부품은 품번마다 따로(제한 없음). 양식 엑셀은 한 장에 품번 3개·하위부품 10줄까지, 넘으면 다음 장으로 이어짐 */
 const MAX_ITEMS=Infinity, MAX_SUBS=Infinity, FORM_ITEMS=3, FORM_SUBS=10;
-const DOWN=[["jig","JIG 교체"],["repair","설비수리"],["weld","용접수정"],["s5","3정5S"],["edu","교육"],["etc","기타"]];
+/* 비가동 항목 (관리대장 항목과 같음). 앞 11개는 1건씩 시작·종료를 적는 항목, 뒤 4개는 시간(분)만 적는 항목.
+   예전 6개 항목 중 설비수리(repair)·용접수정(weld=로봇 티칭 수정)·JIG 교체(jig)·3정5S·교육·기타는 같은 저장 이름을 그대로 씀 */
+const DOWN=[["cond","조건 변경"],["crash","설비충돌·전체 티칭/원점"],["wire","와이어 송급 불량"],["tool","툴 교체·토크 교정"],["repair","설비 점검·수리"],["jigfix","지그 수정·교체(고장)"],["weld","티칭 일부 수정"],["cons","소모품 교체"],["jigpart","지그부품 교체"],["parts","부품 교체"],["mat","단품 불량"],["jig","JIG 교체(품번 전환)"],["s5","3정5S"],["edu","교육"],["etc","기타"]];
+const TIME_KEYS=["jig","s5","edu","etc"];
+/* 관리대장: w 용접(용접·SPOT, 기준서 26.03.02) / a 조립(기준서 26.11.01) / o 기타설비(등급 없음).  항목 = [저장 이름, 화면 이름, 등급] */
+const DN_LED={w:"용접설비",a:"조립설비",o:"기타설비"};
+const DN_ITEMS={
+  w:[["cond","용접 조건 변경 (전류/전압 등)","A"],["crash","설비충돌 등 전체 티칭 수정","A"],["wire","와이어 송급 불량","A"],["repair","설비 이상 점검·수리","B"],["jigfix","지그 수정·교체 (고장)","B"],["weld","티칭 일부 수정 (비드 쏠림·돌출)","C"],["cons","소모품 교체 (팁, 와이어 등)","C"],["jigpart","지그부품 교체 (고정블록/핀/클램프)","C"],["mat","단품 불량","C"]],
+  a:[["cond","시스템툴 체결 조건 변경 (토크/순서/프로그램)","A"],["tool","툴·컨트롤러 교체, 토크 교정","A"],["crash","설비충돌 등 지그 위치/원점 재설정","A"],["repair","설비 이상 점검·수리 (툴, 센서, 클램프 등)","B"],["jigfix","조립 지그 수정·교체 (고장)","B"],["cons","소모품 교체 (비트, 소켓 등)","C"],["jigpart","지그부품 교체 (고정블록/핀/클램프)","C"]],
+  o:[["repair","설비 이상 점검·수리","-"],["parts","부품 교체","-"]]};
+const DN_CHECKS={w:{A:["외관","용접장","용입검사","파괴검사","원점확인"],B:["외관","용접장","용입검사","파괴검사","원점확인"],C:["외관","용접장","체커검사"]},a:{A:["외관","체결토크 검증","설비점검","컵포밍 작동력"],B:["외관","체결토크 검증","컵포밍 작동력"],C:["외관"]},o:{}};
+const DN_START="2027-01-01";
+const dnLedOf=t=>t==="용접"||t==="SPOT"?"w":t==="조립"?"a":"o";
+const dnItem=(led,code)=>(DN_ITEMS[led]||[]).find(x=>x[0]===code);
+const dnMin=()=>{const v=wl.cfg&&wl.cfg.dnMin;return typeof v==="number"&&v>=0?v:10};
+/* 대장에 올리는지: 정지 중(종료 없음)과 A등급은 항상, 그 외는 기준 시간 이상 */
+const dnQual=(grade,min)=>min==null||grade==="A"||min>=dnMin();
+const blankEv=()=>({id:rid(),code:"",start:"",end:"",sym:"",act:""});
+const dnOpen=l=>((l&&l.downs)||[]).some(e=>!e.end);
 const REF_NOTES=["시업 전 설비 일상점검 후 일상점검표 작성 진행할 것.","초중종 자주검사 체크시트 작성할 것.","안전에 유의하며 매뉴얼에 따라 작업할 것.","작업 전/후 설비 및 JIG 청소 실시할 것.","불량 및 비가동 작성 기준에 따라 필히 작성할 것.","부적합 및 이상발생시 현장관리자 및 품질담당자에게 보고할 것.","부품 LOT 변경에 유의할 것."];
 const FORM_SPEC={"widths":[10.875,10.375,5.375,13.0,13.0,11.5,15.875,25.125,9.125,13.0,13.0,13.0,13.0,13.0,13.0,13.0,13.0],"heights":[20.25,16.5,null,null,18.75,30.0,18.0,39.0,24.95,24.95,24.95,24.95,24.95,24.95,24.95,24.95,24.95,24.95,24.95,24.95,6.0,9.0,12.0,16.5,16.5,16.5,16.5,16.5,16.5,16.5,16.5,null],"merges":[[15,1,15,2],[15,12,15,17],[9,10,10,10],[18,12,18,17],[11,10,12,10],[1,13,4,13],[13,4,13,5],[6,3,6,6],[17,9,17,11],[9,7,10,8],[13,6,14,6],[11,7,12,8],[11,17,12,17],[17,12,17,17],[17,1,17,2],[5,1,5,17],[15,3,15,8],[9,11,10,11],[19,1,19,2],[19,12,19,17],[9,13,10,13],[9,15,10,15],[7,6,8,6],[16,3,16,8],[6,9,6,10],[10,4,10,5],[9,16,10,16],[24,10,31,17],[11,16,12,16],[13,1,14,2],[6,11,6,17],[13,13,14,13],[11,4,11,5],[19,3,19,8],[13,14,14,14],[9,6,10,6],[13,16,14,16],[9,4,9,5],[11,6,12,6],[16,12,16,17],[9,9,10,9],[11,9,12,9],[11,13,12,13],[2,15,4,15],[2,17,4,17],[20,12,20,17],[11,11,12,11],[17,3,17,8],[20,9,20,11],[9,12,10,12],[1,1,4,9],[9,14,10,14],[11,15,12,15],[15,9,15,11],[11,12,12,12],[12,4,12,5],[11,14,12,14],[13,7,14,8],[7,12,7,17],[7,7,8,8],[7,1,8,2],[14,4,14,5],[20,3,20,8],[7,3,8,5],[7,9,7,11],[16,9,16,11],[13,10,14,10],[13,12,14,12],[18,9,18,11],[6,1,6,2],[22,1,23,2],[16,1,16,2],[9,17,10,17],[22,10,23,11],[18,1,18,2],[9,1,10,2],[24,1,31,9],[19,9,19,11],[13,9,14,9],[11,1,12,2],[1,12,4,12],[13,11,14,11],[18,3,18,8],[2,16,4,16],[20,1,20,2],[13,15,14,15],[13,17,14,17],[2,14,4,14]],"styles":[[36.0,1,"center","center",0,"","","",""],[11.0,0,"","",0,"","","",""],[11.0,0,"center","center",0,"","","",""],[14.0,1,"center","center",1,"","","",""],[14.0,1,"center","center",1,"thin","thin","thin","thin"],[14.0,1,"center","center",0,"thin","thin","thin","thin"],[11.0,0,"","",0,"thin","","thin",""],[11.0,0,"","",0,"thin","","thin","thin"],[12.0,1,"left","center",0,"","","",""],[12.0,1,"center","center",0,"medium","medium","thin","double"],[11.0,0,"","",0,"","medium","thin","double"],[16.0,1,"center","center",0,"thin","medium","thin","double"],[11.0,0,"","",0,"","medium","","double"],[12.0,1,"center","center",0,"thin","medium","thin","double"],[12.0,1,"right","center",0,"thin","medium","thin","double"],[12.0,1,"center","center",0,"medium","","thin","thin"],[11.0,0,"","",0,"","","thin",""],[12.0,1,"center","center",0,"double","double","double","thin"],[11.0,0,"","",0,"","double","",""],[11.0,0,"","",0,"","double","double",""],[12.0,1,"center","center",0,"","","","thin"],[12.0,1,"center","center",0,"double","double","thin","thin"],[11.0,0,"","",0,"","double","","thin"],[11.0,0,"","",0,"","double","thin","thin"],[12.0,1,"center","center",0,"","","thin","thin"],[11.0,0,"","",0,"","","","thin"],[11.0,0,"","",0,"","","thin","thin"],[11.0,0,"","",0,"medium","","","thin"],[11.0,0,"","",0,"double","","","thin"],[11.0,0,"","",0,"","","double","thin"],[12.0,1,"center","center",0,"double","thin","thin","thin"],[12.0,1,"center","center",1,"thin","thin","thin","thin"],[12.0,1,"center","center",1,"thin","thin","double","thin"],[12.0,1,"center","center",0,"","thin","thin","thin"],[12.0,1,"center","center",0,"thin","thin","thin","thin"],[12.0,1,"","center",0,"thin","thin","medium","thin"],[12.0,1,"center","center",0,"medium","thin","thin","thin"],[11.0,0,"","",0,"","thin","thin",""],[12.0,1,"right","center",0,"thin","thin","double","thin"],[11.0,0,"","",0,"","thin","double","thin"],[12.0,1,"center","center",0,"","thin","","thin"],[12.0,1,"center","center",0,"double","thin","double","thin"],[11.0,0,"","",0,"","thin","double",""],[12.0,1,"center","center",0,"thin","thin","double","thin"],[12.0,1,"center","center",0,"thin","thin","medium","thin"],[11.0,0,"","",0,"double","","thin","thin"],[11.0,0,"","",0,"thin","","double","thin"],[11.0,0,"","",0,"thin","","medium","thin"],[12.0,1,"center","center",0,"medium","thin","","thin"],[11.0,0,"","",0,"","thin","",""],[12.0,1,"center","center",0,"medium","thin","","medium"],[12.0,1,"center","center",0,"","thin","","medium"],[12.0,1,"center","center",0,"double","thin","thin","medium"],[12.0,1,"center","center",0,"thin","thin","thin","medium"],[12.0,1,"center","center",0,"thin","thin","double","medium"],[12.0,1,"center","center",0,"","thin","thin","medium"],[12.0,1,"center","center",0,"thin","thin","medium","medium"],[11.0,0,"","",0,"medium","","","medium"],[11.0,0,"","",0,"","","","medium"],[12.0,1,"right","center",0,"thin","thin","double","medium"],[11.0,0,"","",0,"","thin","double","medium"],[11.0,0,"","",0,"double","","thin","medium"],[11.0,0,"","",0,"thin","","thin","medium"],[11.0,0,"","",0,"thin","","double","medium"],[11.0,0,"","",0,"","","thin","medium"],[11.0,0,"","",0,"thin","","medium","medium"],[12.0,1,"center","center",0,"medium","medium","thin","thin"],[11.0,0,"","",0,"","medium","thin","thin"],[12.0,1,"center","center",0,"thin","medium","thin","thin"],[11.0,0,"","",0,"","medium","","thin"],[12.0,1,"center","center",0,"thin","medium","medium","thin"],[11.0,0,"","",0,"","medium","medium","thin"],[11.0,0,"","",0,"","thin","thin","thin"],[11.0,0,"","",0,"","thin","","thin"],[11.0,0,"","",0,"","thin","medium","thin"],[12.0,1,"center","center",0,"medium","thin","thin","medium"],[11.0,0,"","",0,"","thin","thin","medium"],[11.0,0,"","",0,"","thin","","medium"],[11.0,0,"","",0,"","thin","medium","medium"],[11.0,0,"","",0,"thin","","","thin"],[16.0,1,"left","top",1,"thin","thin","","thin"],[12.0,1,"left","center",1,"thin","thin","thin","thin"],[11.0,0,"","",0,"thin","","",""],[11.0,1,"center","",0,"","","",""]],"cells":[[1,1,0,"작업 일보"],[1,2,1],[1,3,1],[1,4,1],[1,5,1],[1,6,1],[1,7,1],[1,8,1],[1,9,1],[1,10,2],[1,11,2],[1,12,3],[1,13,4,"결\n재"],[1,14,5,"담당"],[1,15,5,"조/반장"],[1,16,5,"파트장"],[1,17,5,"팀장"],[2,1,1],[2,2,1],[2,3,1],[2,4,1],[2,5,1],[2,6,1],[2,7,1],[2,8,1],[2,9,1],[2,10,2],[2,11,2],[2,12,1],[2,13,6],[2,14,5],[2,15,5],[2,16,5],[2,17,5],[3,1,1],[3,2,1],[3,3,1],[3,4,1],[3,5,1],[3,6,1],[3,7,1],[3,8,1],[3,9,1],[3,10,2],[3,11,2],[3,12,1],[3,13,6],[3,14,6],[3,15,6],[3,16,6],[3,17,6],[4,1,1],[4,2,1],[4,3,1],[4,4,1],[4,5,1],[4,6,1],[4,7,1],[4,8,1],[4,9,1],[4,10,2],[4,11,2],[4,12,1],[4,13,7],[4,14,7],[4,15,7],[4,16,7],[4,17,7],[5,1,8,"▣ 개인 작업 일보"],[5,2,1],[5,3,1],[5,4,1],[5,5,1],[5,6,1],[5,7,1],[5,8,1],[5,9,1],[5,10,1],[5,11,1],[5,12,1],[5,13,1],[5,14,1],[5,15,1],[5,16,1],[5,17,1],[6,1,9,"작업자"],[6,2,10],[6,3,11],[6,4,12],[6,5,12],[6,6,10],[6,7,13,"설비번호"],[6,8,13],[6,9,13,"작업일자"],[6,10,10],[6,11,14],[6,12,12],[6,13,12],[6,14,12],[6,15,12],[6,16,12],[6,17,10],[7,1,15,"품  번"],[7,2,16],[7,3,17,"작업시간"],[7,4,18],[7,5,19],[7,6,20,"LOT NO"],[7,7,17,"작업 내용"],[7,8,19],[7,9,21,"작업수량(EA)"],[7,10,22],[7,11,23],[7,12,24,"비가동시간(분)"],[7,13,25],[7,14,25],[7,15,25],[7,16,25],[7,17,26],[8,1,27],[8,2,26],[8,3,28],[8,4,25],[8,5,29],[8,6,25],[8,7,28],[8,8,29],[8,9,30,"생산수량"],[8,10,31,"OK"],[8,11,32,"NG"],[8,12,33,"JIG 교체"],[8,13,34,"설비수리"],[8,14,34,"용접수정"],[8,15,34,"3정5S"],[8,16,34,"교육"],[8,17,35,"기     타"],[9,1,36],[9,2,37],[9,3,30,"시작"],[9,4,38],[9,5,39],[9,6,40],[9,7,41],[9,8,42],[9,9,30],[9,10,34],[9,11,43],[9,12,33],[9,13,34],[9,14,34],[9,15,34],[9,16,34],[9,17,44],[10,1,27],[10,2,26],[10,3,30,"종료"],[10,4,38],[10,5,39],[10,6,25],[10,7,28],[10,8,29],[10,9,45],[10,10,7],[10,11,46],[10,12,26],[10,13,7],[10,14,7],[10,15,7],[10,16,7],[10,17,47],[11,1,48],[11,2,49],[11,3,30,"시작"],[11,4,38],[11,5,39],[11,6,40],[11,7,41],[11,8,42],[11,9,30],[11,10,34],[11,11,43],[11,12,33],[11,13,34],[11,14,34],[11,15,34],[11,16,34],[11,17,44],[12,1,27],[12,2,25],[12,3,30,"종료"],[12,4,38],[12,5,39],[12,6,25],[12,7,28],[12,8,29],[12,9,45],[12,10,7],[12,11,46],[12,12,26],[12,13,7],[12,14,7],[12,15,7],[12,16,7],[12,17,47],[13,1,50],[13,2,49],[13,3,30,"시작"],[13,4,38],[13,5,39],[13,6,51],[13,7,41],[13,8,42],[13,9,52],[13,10,53],[13,11,54],[13,12,55],[13,13,53],[13,14,53],[13,15,53],[13,16,53],[13,17,56],[14,1,57],[14,2,58],[14,3,52,"종료"],[14,4,59],[14,5,60],[14,6,58],[14,7,28],[14,8,29],[14,9,61],[14,10,62],[14,11,63],[14,12,64],[14,13,62],[14,14,62],[14,15,62],[14,16,62],[14,17,65],[15,1,66,"하위부품 품번"],[15,2,67],[15,3,68,"LOT (입고일)"],[15,4,69],[15,5,69],[15,6,69],[15,7,69],[15,8,67],[15,9,68,"하위부품 품번"],[15,10,69],[15,11,67],[15,12,70,"LOT (입고일)"],[15,13,69],[15,14,69],[15,15,69],[15,16,69],[15,17,71],[16,1,36],[16,2,72],[16,3,34],[16,4,73],[16,5,73],[16,6,73],[16,7,73],[16,8,72],[16,9,34],[16,10,73],[16,11,72],[16,12,44],[16,13,73],[16,14,73],[16,15,73],[16,16,73],[16,17,74],[17,1,36],[17,2,72],[17,3,34],[17,4,73],[17,5,73],[17,6,73],[17,7,73],[17,8,72],[17,9,34],[17,10,73],[17,11,72],[17,12,44],[17,13,73],[17,14,73],[17,15,73],[17,16,73],[17,17,74],[18,1,36],[18,2,72],[18,3,34],[18,4,73],[18,5,73],[18,6,73],[18,7,73],[18,8,72],[18,9,34],[18,10,73],[18,11,72],[18,12,44],[18,13,73],[18,14,73],[18,15,73],[18,16,73],[18,17,74],[19,1,36],[19,2,72],[19,3,34],[19,4,73],[19,5,73],[19,6,73],[19,7,73],[19,8,72],[19,9,34],[19,10,73],[19,11,72],[19,12,44],[19,13,73],[19,14,73],[19,15,73],[19,16,73],[19,17,74],[20,1,75],[20,2,76],[20,3,53],[20,4,77],[20,5,77],[20,6,77],[20,7,77],[20,8,76],[20,9,53],[20,10,77],[20,11,76],[20,12,56],[20,13,77],[20,14,77],[20,15,77],[20,16,77],[20,17,78],[21,1,1],[21,2,1],[21,3,1],[21,4,1],[21,5,1],[21,6,1],[21,7,1],[21,8,1],[21,9,1],[21,10,1],[21,11,1],[21,12,1],[21,13,1],[21,14,1],[21,15,1],[21,16,1],[21,17,1],[22,1,34,"특이사항"],[22,2,37],[22,3,1],[22,4,1],[22,5,1],[22,6,1],[22,7,1],[22,8,1],[22,9,1],[22,10,34,"참조사항"],[22,11,37],[22,12,1],[22,13,1],[22,14,1],[22,15,1],[22,16,1],[22,17,1],[23,1,79],[23,2,26],[23,3,1],[23,4,1],[23,5,1],[23,6,1],[23,7,1],[23,8,1],[23,9,1],[23,10,79],[23,11,26],[23,12,1],[23,13,1],[23,14,1],[23,15,1],[23,16,1],[23,17,1],[24,1,80],[24,2,49],[24,3,49],[24,4,49],[24,5,49],[24,6,49],[24,7,49],[24,8,49],[24,9,49],[24,10,81,"1. 시업 전 설비 일상점검 후 일상점검표 작성 진행할 것.\n2. 초중종 자주검사 체크시트 작성할 것.\n2. 안전에 유의하며 매뉴얼에 따라 작업할 것.\n3. 작업 전/후 설비 및 JIG 청소 실시할 것.\n4. 불량 및 비가동 작성 기준에 따라 필히 작성할 것.\n5. 부적합 및 이상발생시 현장관리자 및 품질담당자에게 보고할 것.\n6. 부품 LOT 변경에 유의할 것."],[24,11,49],[24,12,49],[24,13,49],[24,14,49],[24,15,49],[24,16,49],[24,17,37],[25,1,82],[25,2,1],[25,3,1],[25,4,1],[25,5,1],[25,6,1],[25,7,1],[25,8,1],[25,9,1],[25,10,82],[25,11,1],[25,12,1],[25,13,1],[25,14,1],[25,15,1],[25,16,1],[25,17,16],[26,1,82],[26,2,1],[26,3,1],[26,4,1],[26,5,1],[26,6,1],[26,7,1],[26,8,1],[26,9,1],[26,10,82],[26,11,1],[26,12,1],[26,13,1],[26,14,1],[26,15,1],[26,16,1],[26,17,16],[27,1,82],[27,2,1],[27,3,1],[27,4,1],[27,5,1],[27,6,1],[27,7,1],[27,8,1],[27,9,1],[27,10,82],[27,11,1],[27,12,1],[27,13,1],[27,14,1],[27,15,1],[27,16,1],[27,17,16],[28,1,82],[28,2,1],[28,3,1],[28,4,1],[28,5,1],[28,6,1],[28,7,1],[28,8,1],[28,9,1],[28,10,82],[28,11,1],[28,12,1],[28,13,1],[28,14,1],[28,15,1],[28,16,1],[28,17,16],[29,1,82],[29,2,1],[29,3,1],[29,4,1],[29,5,1],[29,6,1],[29,7,1],[29,8,1],[29,9,1],[29,10,82],[29,11,1],[29,12,1],[29,13,1],[29,14,1],[29,15,1],[29,16,1],[29,17,16],[30,1,82],[30,2,1],[30,3,1],[30,4,1],[30,5,1],[30,6,1],[30,7,1],[30,8,1],[30,9,1],[30,10,82],[30,11,1],[30,12,1],[30,13,1],[30,14,1],[30,15,1],[30,16,1],[30,17,16],[31,1,79],[31,2,25],[31,3,25],[31,4,25],[31,5,25],[31,6,25],[31,7,25],[31,8,25],[31,9,25],[31,10,79],[31,11,25],[31,12,25],[31,13,25],[31,14,25],[31,15,25],[31,16,25],[31,17,26],[32,1,1],[32,2,1],[32,3,1],[32,4,1],[32,5,1],[32,6,1],[32,7,1],[32,8,83,"㈜ 다  온"],[32,9,1],[32,10,1],[32,11,1],[32,12,1],[32,13,1],[32,14,1],[32,15,1],[32,16,1],[32,17,1]]};
 const wl={equip:[],bom:{},day:[],dayDate:"",unsubDay:null,date:"",shift:"주",edit:null,last:null,stats:null,statsKey:"",cfg:{},armDone:0,armDel:0,armBack:0,saving:false,inited:false};
@@ -1641,7 +1724,7 @@ function eqCardHtml({eq,log}){
   const starts=items.map(it=>it.start).filter(Boolean).sort();
   return `<button type="button" class="eqcard s-${s}" data-eq="${esc(eq.id)}"${log?` data-log="${esc(log.id)}"`:""}>
     <span class="no"><span>${esc(eq.no)}</span><span class="pill ${pc}">${pl}</span></span>
-    ${log?`<span class="meta">${esc(log.worker||"작업자 미입력")}${eq.gone?" · 삭제된 설비":""}</span><span class="meta mono">${esc(items.map(it=>it.partNo).filter(Boolean).join(", "))}</span>`:`<span class="meta">${eq.gone?"삭제된 설비":"&nbsp;"}</span>`}
+    ${log?`<span class="meta">${esc(log.worker||"작업자 미입력")}${eq.gone?" · 삭제된 설비":""}${dnOpen(log)?` <span class="pill ng">정지 중</span>`:""}</span><span class="meta mono">${esc(items.map(it=>it.partNo).filter(Boolean).join(", "))}</span>`:`<span class="meta">${eq.gone?"삭제된 설비":"&nbsp;"}</span>`}
     ${s==="done"?`<span class="q">생산 ${fmtN(prod)}${ng?` · <span style="color:var(--ng)">NG ${fmtN(ng)}</span>`:""}${down?` · 비가동 ${down}분`:""}</span>`:s==="started"?`<span class="go">${starts[0]?esc(starts[0])+" 시작":""}${st.role.view?(starts[0]?"":"작업중"):(starts[0]?" · ":"")+"눌러서 완료수량 입력"}</span>`:`<span class="go">${st.role.view?"미작성":"눌러서 작성"}</span>`}
   </button>`;
 }
@@ -1724,7 +1807,7 @@ function showWlView(eqId,logId){const log=logId&&(wl.day||[]).find(x=>x.id===log
       <div class="progress">시작 ${v(it.start)} · 종료 ${v(it.end)}${w!=null?` · 작업시간 ${hm(w)}${meal?` (식사 ${meal}분 제외)`:""}`:""}</div>
       <div>생산 <b>${v(it.prod)}</b> · OK ${v(it.ok)} · NG <span style="color:${it.ng?"var(--ng)":"inherit"}">${v(it.ng)}</span>${dn.length?` · 비가동 ${esc(dn.join(", "))}`:""}</div>
       ${it.subs.length?`<table><thead><tr><th>하위부품 품번</th><th>LOT (입고일)</th></tr></thead><tbody>${it.subs.map(x=>`<tr><td class="mono">${v(x.partNo)}</td><td class="mono">${v(x.lot)}</td></tr>`).join("")}</tbody></table>`:`<div class="progress">하위부품 없음</div>`}</div>`}).join("")+
-    (()=>{const D=logDown(log),t=DOWN.filter(([k])=>D[k]).map(([k,l])=>`${l} ${D[k]}분`);return `<div class="it"><b>비가동</b><div>${t.length?esc(t.join(", "))+` (합계 ${downSum({down:D})}분)`:"없음"}</div></div>`})()+
+    (()=>{const D=logDown(log),t=DOWN.filter(([k])=>D[k]).map(([k,l])=>`${l} ${D[k]}분`);return `<div class="it"><b>비가동</b><div>${t.length?esc(t.join(", "))+` (합계 ${downSum({down:D})}분)`:"없음"}</div>${(log.downs||[]).map(e=>`<div class="progress">${v(e.start)}~${e.end?v(e.end):"정지 중"} · ${v(e.label)}${e.grade&&e.grade!=="-"?` (${v(e.grade)})`:""}${e.sym?` · ${v(e.sym)}`:""}${e.act?` → ${v(e.act)}`:""}</div>`).join("")}</div>`})()+
     (log.notes?`<div class="it"><b>특이사항</b><div style="white-space:pre-wrap">${esc(log.notes)}</div></div>`:"");
   if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","")}
 $("#wv-close").addEventListener("click",()=>$("#wlViewDlg").close());
@@ -1753,7 +1836,7 @@ function cloneLog(l){
   const items=(l.items&&l.items.length?l.items:[blankItem()]).map(it=>({partNo:it.partNo||"",lot:it.lot||"",content:it.content||"",start:it.start||"",end:it.end||"",prod:it.prod??"",ok:it.ok??"",ng:it.ng??"",_okManual:it.ok!=null&&it.ok!=="",_bomFor:normPart(it.partNo),subs:(it.subs||[]).map(s=>({partNo:s.partNo||"",lot:s.lot||""}))}));
   if(!items.some(it=>it.subs.length)&&(l.subs||[]).length)items[0].subs=l.subs.map(s=>({partNo:s.partNo||"",lot:s.lot||""}));
   items.forEach(it=>{if(!it.subs.length)it.subs.push(blankSub())});const subs=[];
-  return {_new:false,id:l.id,date:l.date,shift:l.shift,line:l.line,equipId:l.equipId,equipNo:l.equipNo,worker:l.worker||"",writer:l.writer||"",items,subs,notes:l.notes||"",down:Object.fromEntries(Object.entries(logDown(l)).map(([k,v])=>[k,v||""])),status:l.status||"started",by:l.by,createdAtMs:l.createdAtMs,updatedAtMs:l.updatedAtMs,updatedByName:l.updatedByName||""};
+  return {_new:false,id:l.id,date:l.date,shift:l.shift,line:l.line,equipId:l.equipId,equipNo:l.equipNo,worker:l.worker||"",writer:l.writer||"",items,subs,notes:l.notes||"",down:(()=>{const D=logDown(l);(l.downs||[]).forEach(e=>{if(e.code in D)D[e.code]=Math.max(0,D[e.code]-(e.min||0))});return Object.fromEntries(Object.entries(D).map(([k,v])=>[k,v||""]))})(),downs:(l.downs||[]).map(e=>({id:e.id||rid(),code:e.code||"",start:e.start||"",end:e.end||"",sym:e.sym||"",act:e.act||""})),eqType:l.eqType||"",status:l.status||"started",by:l.by,createdAtMs:l.createdAtMs,updatedAtMs:l.updatedAtMs,updatedByName:l.updatedByName||""};
 }
 async function openWlEditor(eqId,logId){
   const log=(logId&&wl.day.find(x=>x.id===logId))||wl.day.find(x=>x.equipId===eqId&&x.shift===wl.shift&&x.date===wl.date);
@@ -1761,7 +1844,7 @@ async function openWlEditor(eqId,logId){
   if(log)wl.edit=cloneLog(log);
   else{
     if(!eq)return;
-    wl.edit={_new:true,id:wlId(wl.date,wl.shift,eq.id),date:wl.date,shift:wl.shift,line:eq.line,equipId:eq.id,equipNo:eq.no,worker:"",writer:ls.get("wl.writer")||$("#f-inspector").value.trim()||userName(),items:[blankItem()],subs:[],notes:"",down:{},status:"new"};
+    wl.edit={_new:true,id:wlId(wl.date,wl.shift,eq.id),date:wl.date,shift:wl.shift,line:eq.line,equipId:eq.id,equipNo:eq.no,worker:"",writer:ls.get("wl.writer")||$("#f-inspector").value.trim()||userName(),items:[blankItem()],subs:[],notes:"",down:{},downs:[],eqType:eq.type||"",status:"new"};
   }
   wl.last=null;wl.armDone=0;wl.armDel=0;wl.armBack=0;wl.edit._dirty=false;setWlStatus("");
   if(location.hash==="#wl-edit")route();else location.hash="#wl-edit";
@@ -1812,8 +1895,12 @@ function renderWlEdit(){
   if(E.items.length<MAX_ITEMS)h+=`<button class="btn" type="button" data-act="additem">+ 품번 추가</button>`;
   if(!E.down)E.down={};
   h+=`  <div class="panel">
-    <div class="label">비가동시간(분) <span class="progress">이 설비·근무 전체, 1번만 입력</span></div>
-    <div class="fields tight">${DOWN.map(([k,lab])=>`<label class="field"><span class="label">${lab}</span>${inp(`data-f="down" data-d="${k}" inputmode="numeric" class="mono" placeholder="0"`,E.down[k]??"")}</label>`).join("")}</div>
+    <div class="ihead"><h2>비가동</h2><span class="progress">${DN_LED[edLed()]} 기준${curEq&&!curEq.type?" · 설비구분이 없어 기타설비로 처리":""}</span></div>
+    <div class="progress">설비가 서면 시작 시각을 넣고 저장하고, 다시 돌리면 종료 시각을 넣고 저장하세요. 설비 이상 발생 당시 셋팅품은 폐기합니다.</div>
+    <div id="we-downs" style="display:grid;gap:10px">${downsHtml(E)}</div>
+    <button class="btn" type="button" data-act="adddn">+ 비가동 추가</button>
+    <div class="label" style="border-top:1px dashed var(--line);padding-top:10px">시간만 적는 항목(분) <span class="progress">관리대장에 올라가지 않음 · 이 설비·근무 전체</span></div>
+    <div class="fields tight">${DOWN.filter(([k])=>TIME_KEYS.includes(k)||Number(E.down[k])>0).map(([k,lab])=>`<label class="field"><span class="label">${lab}${TIME_KEYS.includes(k)?"":" · 예전 입력"}</span>${inp(`data-f="down" data-d="${k}" inputmode="numeric" class="mono" placeholder="0"`,E.down[k]??"")}</label>`).join("")}</div>
     <div class="calc" id="calc-total"></div>
     <label class="field"><span class="label">특이사항</span><textarea data-f="notes" maxlength="1000" placeholder="불량·이상발생, 설비 문제 등">${esc(E.notes)}</textarea></label>
     <details class="ref"><summary>참조사항</summary><ol>${REF_NOTES.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></details>
@@ -1823,6 +1910,25 @@ function renderWlEdit(){
   E.items.forEach((_,i)=>updateCalc(i));updateCalcTotal();
   updateWlButtons();
 }
+const edLed=()=>{const E=wl.edit,q=E&&eqOf(E.equipId);return dnLedOf((q&&q.type)||(E&&E.eqType)||"")};
+function downsHtml(E){const led=edLed();return E.downs.length?E.downs.map((e,i)=>{const its=DN_ITEMS[led],gs=[...new Set(its.map(x=>x[2]))];
+  const opt=x=>`<option value="${x[0]}"${x[0]===e.code?" selected":""}>${esc(x[1])}</option>`;
+  return `<div class="dnev"><div class="ihead"><b>비가동 ${i+1}</b><button class="btn small danger" type="button" data-act="rmdn" data-k="${i}">빼기</button></div>
+    <label class="field"><span class="label">항목</span><select data-dn="${i}" data-f="code"><option value="">고르세요</option>${led==="o"?its.map(opt).join(""):gs.map(g=>`<optgroup label="${g}등급">${its.filter(x=>x[2]===g).map(opt).join("")}</optgroup>`).join("")}</select></label>
+    <div class="fields time">
+      <div class="field"><span class="label">비가동 시작</span><div class="tin">${inp(`type="time" data-dn="${i}" data-f="start" aria-label="비가동 ${i+1} 시작"`,e.start)}<button type="button" data-dnnow="start" data-k="${i}">지금</button></div></div>
+      <div class="field"><span class="label">비가동 종료</span><div class="tin">${inp(`type="time" data-dn="${i}" data-f="end" aria-label="비가동 ${i+1} 종료"`,e.end)}<button type="button" data-dnnow="end" data-k="${i}">지금</button></div></div>
+    </div>
+    <div class="fields"><label class="field"><span class="label">문제현상</span>${inp(`data-dn="${i}" data-f="sym" maxlength="200" placeholder="예: 솔밸브 파손"`,e.sym)}</label>
+    <label class="field"><span class="label">조치내용</span>${inp(`data-dn="${i}" data-f="act" maxlength="200" placeholder="예: 솔밸브 교체 후 작동 확인"`,e.act)}</label></div>
+    <div class="dnst" id="dnst-${i}"></div></div>`}).join(""):`<div class="progress">등록한 비가동이 없습니다.</div>`}
+function updateDnSt(i){const e=wl.edit&&wl.edit.downs[i],el=$("#dnst-"+i);if(!e||!el)return;const it=dnItem(edLed(),e.code);
+  if(!it||!e.start){el.textContent="항목과 시작 시각을 넣으세요";return}
+  const m=workMin(e.start,e.end),meal=mealMin(e.start,e.end),g=it[2]==="-"?"":`<span class="gr ${it[2]}">${it[2]}</span>`;
+  el.innerHTML=g+(m==null?`<span class="pill ng">정지 중</span><span>저장하면 관리대장에 "정지 중"으로 표시됩니다</span>`:`<b class="mono">${m}분</b>${meal?`<span>(식사 ${meal}분 제외)</span>`:""}`+(dnQual(it[2],m)?`<span class="pill ok">관리대장에 올라감</span>`:`<span class="pill info">일보에만 기록</span><span>${dnMin()}분 미만 · 문제현상, 조치내용은 안 적어도 됩니다</span>`))}
+function redrawDowns(){const b=$("#we-downs");if(b)b.innerHTML=downsHtml(wl.edit);updateCalcTotal();updateWlButtons()}
+/* 근무 시작 기준 분으로 바꿔 비가동끼리 겹치는지 확인 */
+function dnOverlap(E){const b=E.shift==="야"?1080:360,xs=E.downs.filter(e=>e.start&&e.end&&minutesBetween(e.start,e.end)>0).map(e=>{const s=(toMin(e.start)-b+1440)%1440;return[s,s+minutesBetween(e.start,e.end)]}).sort((x,y)=>x[0]-y[0]);return xs.some((x,i)=>i&&x[0]<xs[i-1][1])}
 function subsHtml(E,ii){const it=E.items[ii];return `<div class="label zsub">하위부품 LOT${E.items.length>1?` · 품번 ${ii+1}`:""}<span>품번을 고르면 자동으로 채워짐 · LOT(입고일)만 입력</span></div>
     ${it.subs.map((s,k)=>`<div class="subrow"><span class="n">${k+1}</span>${inp(`data-f="partNo" data-s="${k}" data-si="${ii}" class="mono" placeholder="하위부품 품번" list="dl-subs" autocapitalize="characters" autocomplete="off" maxlength="40" aria-label="품번 ${ii+1} 하위부품 ${k+1} 품번"`,s.partNo)}${inp(`data-f="lot" data-s="${k}" data-si="${ii}" class="mono" placeholder="LOT (입고일)" maxlength="40" aria-label="품번 ${ii+1} 하위부품 ${k+1} LOT"`,s.lot)}<button class="xbtn" type="button" data-act="rmsub" data-s="${k}" data-si="${ii}" aria-label="${k+1}번 줄 지우기">×</button></div>`).join("")}
     <div class="row"><button class="btn small" type="button" data-act="addsub" data-si="${ii}">+ 하위부품 줄 추가</button></div>`}
@@ -1838,11 +1944,12 @@ function updateCalc(i){
 }
 /* 일보 전체: 작업시간 합 − 비가동 = 가동시간 */
 function updateCalcTotal(){const E=wl.edit,el=$("#calc-total");if(!E||!el)return;
-  const w=E.items.reduce((n,it)=>n+(workMin(it.start,it.end)||0),0),d=DOWN.reduce((n,[k])=>{const v=numOrNull((E.down||{})[k]);return n+(v&&!Number.isNaN(v)?v:0)},0);
-  el.innerHTML=w||d?[w?`작업시간 합계 ${hm(w)}`:"",d?`비가동 합계 ${d}분`:"",w?`가동시간 ${hm(Math.max(0,w-d))}${d>w?` <span class="bad">(비가동이 작업시간보다 깁니다)</span>`:""}`:""].filter(Boolean).join(" · "):""}
+  const w=E.items.reduce((n,it)=>n+(workMin(it.start,it.end)||0),0),d=DOWN.reduce((n,[k])=>{const v=numOrNull((E.down||{})[k]);return n+(v&&!Number.isNaN(v)?v:0)},0)+E.downs.reduce((n,e)=>n+(workMin(e.start,e.end)||0),0);
+  E.downs.forEach((_,i)=>updateDnSt(i));
+  el.innerHTML=w||d||E.downs.length?[w?`작업시간 합계 ${hm(w)}`:"",d?`비가동 합계 ${d}분`:"",w?`가동시간 ${hm(Math.max(0,w-d))}${d>w?` <span class="bad">(비가동이 작업시간보다 깁니다)</span>`:""}`:"",dnOverlap(E)?`<span class="bad">비가동 시간이 서로 겹칩니다</span>`:""].filter(Boolean).join(" · "):""}
 function updateWlButtons(){
   const E=wl.edit;if(!E)return;const done=E.status==="done";
-  $("#we-base").hidden=done;
+  $("#we-base").hidden=done;$("#we-base").textContent=E._new?"기본정보 저장":"임시저장";
   $("#we-done").textContent=done?"수정 저장":"작업 완료 저장";
   $("#we-hint").textContent=wl.saving?"저장 중…":E._dirty?"저장하지 않은 내용이 있습니다":E._new?"작업자·품번·LOT·시작시각·하위부품 LOT을 넣고 기본정보 저장":done?"완료된 일보입니다":"작업이 끝나면 완료수량을 넣고 완료 저장";
   $("#we-base").disabled=$("#we-done").disabled=wl.saving;
@@ -1850,7 +1957,8 @@ function updateWlButtons(){
 $("#v-wl-edit").addEventListener("input",e=>{
   const t=e.target,f=t.dataset.f,E=wl.edit;if(!f||!E)return;
   t.classList.remove("miss");
-  if(f==="down"&&t.dataset.d){if(!E.down)E.down={};E.down[t.dataset.d]=t.value;updateCalcTotal()}
+  if(t.dataset.dn!=null){const ev=E.downs[+t.dataset.dn];if(ev){ev[f]=t.value;updateCalcTotal()}}
+  else if(f==="down"&&t.dataset.d){if(!E.down)E.down={};E.down[t.dataset.d]=t.value;updateCalcTotal()}
   else if(t.dataset.s!=null&&t.dataset.si!=null){const it=E.items[+t.dataset.si],x=it&&it.subs[+t.dataset.s];if(x)x[f]=t.value}
   else if(t.dataset.i!=null){const i=+t.dataset.i,it=E.items[i];if(!it)return;
     {it[f]=t.value;
@@ -1865,11 +1973,15 @@ $("#v-wl-edit").addEventListener("click",async e=>{
   const E=wl.edit;if(!E)return;
   const tb=e.target.closest("[data-today]");
   if(tb){const i=+tb.dataset.today,d=now(),v=String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate());E.items[i].lot=v;const el=document.querySelector(`input[data-f="lot"][data-i="${i}"]`);if(el)el.value=v;E._dirty=true;updateWlButtons();return}
+  const dnb=e.target.closest("[data-dnnow]");
+  if(dnb){const i=+dnb.dataset.k,f=dnb.dataset.dnnow,v=fmtTime(now()).slice(0,5);if(!E.downs[i])return;E.downs[i][f]=v;const el=document.querySelector(`input[data-dn="${i}"][data-f="${f}"]`);if(el){el.value=v;el.classList.remove("miss")}E._dirty=true;updateCalcTotal();updateWlButtons();return}
   const nb=e.target.closest("[data-now]");
   if(nb){const i=+nb.dataset.i,f=nb.dataset.now,v=fmtTime(now()).slice(0,5);E.items[i][f]=v;const el=document.querySelector(`input[data-f="${f}"][data-i="${i}"]`);if(el)el.value=v;E._dirty=true;updateCalc(i);updateWlButtons();return}
   const pk=e.target.closest("[data-pick]");
   if(pk){const i=+pk.dataset.i,it=E.items[i];if(!it)return;it.partNo=pk.dataset.pick;E._dirty=true;const inpEl=document.querySelector(`input[data-f="partNo"][data-i="${i}"]`);if(inpEl)inpEl.value=it.partNo;refreshPartUi(i,applyBom(i));return}
   const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
+  if(a==="adddn"){E.downs.push(blankEv());E._dirty=true;redrawDowns();const x=document.querySelector(`select[data-dn="${E.downs.length-1}"]`);if(x)x.focus();return}
+  if(a==="rmdn"){if(b.textContent!=="한 번 더 누르면 빠짐"){b.textContent="한 번 더 누르면 빠짐";setTimeout(()=>{if(b.isConnected)b.textContent="빼기"},3000);return}E.downs.splice(+b.dataset.k,1);E._dirty=true;redrawDowns();return}
   if(a==="additem"&&E.items.length<MAX_ITEMS){E.items.push(blankItem());E._dirty=true;renderWlEdit();return}
   if(a==="rmitem"){if(b.textContent!=="한 번 더 누르면 빠짐"){b.textContent="한 번 더 누르면 빠짐";setTimeout(()=>{if(b.isConnected)b.textContent="이 품번 빼기"},3000);return}E.items.splice(+b.dataset.i,1);E._dirty=true;renderWlEdit();return}
   if(a==="addsub"){const ii=+b.dataset.si,it=E.items[ii];if(!it)return;it.subs.push(blankSub());const sp=$("#we-subs-"+ii);if(sp)sp.innerHTML=subsHtml(E,ii);const ins=document.querySelectorAll(`input[data-f="partNo"][data-si="${ii}"]`);if(ins.length)ins[ins.length-1].focus();return}
@@ -1947,7 +2059,18 @@ function collectWl(done){
   /* subs: 일보 전체 하위부품 (예전 화면·엑셀과 맞추기 위한 모음, for = 어느 품번의 하위부품인지) */
   const subs=items.flatMap(it=>it.subs.map(x=>({partNo:x.partNo,lot:x.lot,for:it.partNo})));
   const down={};DOWN.forEach(([k,lab])=>{const v=numOrNull((E.down||{})[k]);if(Number.isNaN(v)){errs.push(`비가동 ${lab}은 분 단위 숫자로 입력하세요`);miss.push(`[data-f="down"][data-d="${k}"]`)}down[k]=(v&&!Number.isNaN(v))?v:0});
-  return {errs,miss,mismatch,data:{worker:E.worker.trim(),writer:E.writer.trim(),items,subs,down,notes:E.notes.trim()}};
+  const led=edLed(),downs=[];E.downs.forEach((e,i)=>{if(![e.code,e.start,e.end,e.sym,e.act].some(v=>String(v||"").trim()))return;
+    const p=`비가동 ${i+1}`,q=f=>`[data-dn="${i}"][data-f="${f}"]`,bad=(t,f)=>{errs.push(`${p}: ${t}`);miss.push(q(f))};
+    const it=dnItem(led,e.code),span=minutesBetween(e.start,e.end),m=workMin(e.start,e.end);
+    if(!it)bad("항목을 고르세요","code");if(!e.start)bad("시작 시각을 입력하세요","start");
+    if(done&&!e.end)bad("종료 시각을 입력하세요","end");
+    if(span===0)bad("시작과 종료 시각이 같습니다","end");else if(span>720)bad("종료 시각이 시작보다 빠릅니다. 시각을 확인하세요","end");
+    const grade=it?it[2]:"",on=!!it&&dnQual(grade,m);
+    if(on&&m!=null){if(!e.sym.trim())bad("문제현상을 입력하세요","sym");if(!e.act.trim())bad("조치내용을 입력하세요","act")}
+    if(it&&m)down[e.code]+=m;
+    downs.push({id:e.id,code:e.code,label:it?it[1]:"",grade,start:e.start,end:e.end,min:m,sym:e.sym.trim(),act:e.act.trim(),led:on})});
+  const q0=eqOf(E.equipId),eqType=(q0&&q0.type)||E.eqType||"";
+  return {errs,miss,mismatch,data:{downs,dnMonth:downs.length?E.date.slice(0,7):"",eqType,worker:E.worker.trim(),writer:E.writer.trim(),items,subs,down,notes:E.notes.trim()}};
 }
 async function saveWl(done){
   const E=wl.edit;if(!E||wl.saving)return;
@@ -2042,8 +2165,9 @@ function renderStats(){
   $("#ws-tiles").innerHTML=[["작성 일보",fmtN(T.n)+"건",`완료 ${T.done} · 작업중 ${T.n-T.done}`],["생산수량",fmtN(T.prod),"EA"],["OK",fmtN(T.ok),"EA"],["NG",fmtN(T.ng),`불량률 ${rate(T.ng,T.prod)}`],["비가동",fmtN(T.downT)+"분",hm(T.downT)],["작업시간",fmtN(T.work)+"분",hm(T.work)],["시간가동률",pctTxt(utilW(T)),"작업시간 대비"],["근무기준 가동률",pctTxt(utilB(T)),"근무 기준시간 대비"]]
     .map(([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
   if(!logs.length){$("#ws-eq").innerHTML=`<div class="empty">이 기간·조건에 작성된 작업일보가 없습니다.</div>`;$("#ws-part").innerHTML="";return}
-  const head=`<th class="l">작업반</th><th class="l">설비</th><th>일보(완료/전체)</th><th>생산</th><th>OK</th><th>NG</th><th>불량률</th><th>작업시간(분)</th>${DOWN.map(([,l])=>`<th>${l}</th>`).join("")}<th>비가동 계(분)</th><th>가동시간(분)</th><th>시간가동률</th><th>근무기준 가동률</th>`;
-  const cells=a=>`<td>${a.done}/${a.n}</td><td>${fmtN(a.prod)}</td><td>${fmtN(a.ok)}</td><td${a.ng?' class="bad"':""}>${fmtN(a.ng)}</td><td>${rate(a.ng,a.prod)}</td><td>${fmtN(a.work)}</td>${DOWN.map(([k])=>`<td>${a.down[k]?fmtN(a.down[k]):""}</td>`).join("")}<td>${fmtN(a.downT)}</td><td>${a.dWork?fmtN(runMin(a)):"-"}</td><td>${pctTxt(utilW(a))}</td><td>${pctTxt(utilB(a))}</td>`;
+  const DC=DOWN.filter(([k])=>T.down[k]); /* 화면 표는 이 기간에 시간이 있는 비가동 항목만 */
+  const head=`<th class="l">작업반</th><th class="l">설비</th><th>일보(완료/전체)</th><th>생산</th><th>OK</th><th>NG</th><th>불량률</th><th>작업시간(분)</th>${DC.map(([,l])=>`<th>${l}</th>`).join("")}<th>비가동 계(분)</th><th>가동시간(분)</th><th>시간가동률</th><th>근무기준 가동률</th>`;
+  const cells=a=>`<td>${a.done}/${a.n}</td><td>${fmtN(a.prod)}</td><td>${fmtN(a.ok)}</td><td${a.ng?' class="bad"':""}>${fmtN(a.ng)}</td><td>${rate(a.ng,a.prod)}</td><td>${fmtN(a.work)}</td>${DC.map(([k])=>`<td>${a.down[k]?fmtN(a.down[k]):""}</td>`).join("")}<td>${fmtN(a.downT)}</td><td>${a.dWork?fmtN(runMin(a)):"-"}</td><td>${pctTxt(utilW(a))}</td><td>${pctTxt(utilB(a))}</td>`;
   let h=`<table class="stat"><thead><tr>${head}</tr></thead><tbody>`;
   A.lines.forEach(ln=>{
     A.eqs.filter(e=>e.line===ln.line).forEach(e=>{h+=`<tr><td class="l">${esc(e.line)}</td><td class="l mono">${esc(e.equipNo)}</td>${cells(e)}</tr>`});
@@ -2070,14 +2194,16 @@ $("#ws-xlsx").addEventListener("click",async()=>{
   const pct=a=>a.prod>0?a.ng/a.prod:"";
   const eqRow=(a,l,e,extra)=>Object.assign({cells:[l,e,a.done,a.n,a.prod,a.ok,a.ng,pct(a),a.work,...DOWN.map(([k])=>a.down[k]),a.downT,a.dWork?runMin(a):"",utilW(a)??"",utilB(a)??""]},extra||{});
   const rows1=[];A.lines.forEach(ln=>{A.eqs.filter(e=>e.line===ln.line).forEach(e=>rows1.push(eqRow(e,e.line,e.equipNo)));rows1.push(eqRow(ln,ln.line+" 소계","",{bold:true,fill:"FFF1F4F7"}))});rows1.push(eqRow(A.tot,"합계","",{bold:true,fill:"FFE2E8EF"}));
-  const ws=table("반별 설비별 실적",["작업반","설비","완료 일보","전체 일보","생산","OK","NG","불량률","작업시간(분)",...DOWN.map(([,l])=>l+"(분)"),"비가동 계(분)","가동시간(분)","시간가동률","근무기준 가동률"],rows1,[14,14,9,9,10,10,8,9,11,10,10,10,10,9,9,11,11,10,12],{pct:[7,11+DOWN.length,12+DOWN.length]});
+  const ws=table("반별 설비별 실적",["작업반","설비","완료 일보","전체 일보","생산","OK","NG","불량률","작업시간(분)",...DOWN.map(([,l])=>l+"(분)"),"비가동 계(분)","가동시간(분)","시간가동률","근무기준 가동률"],rows1,[14,14,9,9,10,10,8,9,11,...DOWN.map(()=>11),11,11,10,12],{pct:[7,11+DOWN.length,12+DOWN.length]});
   { const r=ws.getRow(rows1.length+5);r.getCell(1).value=`가동률은 작업완료 일보 기준 · 작업시간은 식사시간(주간 12:00~13:00·17:00~17:30, 야간 23:30~00:30·04:30~05:00) 제외 · 시간가동률 = (작업시간−비가동)÷작업시간 · 근무기준 가동률 = (작업시간−비가동)÷(완료 일보 수×근무 기준시간: 주간 ${shiftMin("주")}분, 야간 ${shiftMin("야")}분)`;r.getCell(1).font={size:9,color:{argb:"FF666666"}} }
   table("품번별 실적",["품번","작업 횟수","생산","OK","NG","불량률"],A.parts.map(p=>({cells:[p.partNo,p.n,p.prod,p.ok,p.ng,pct(p)]})),[22,10,10,10,8,9],{pct:[5]});
   const det=[];logs.forEach(l=>(l.items||[]).forEach((it,i)=>det.push({cells:[l.date,shiftName(l.shift),l.line,l.equipNo,l.worker||"",l.writer||"",l.status==="done"?"완료":"작업중",i+1,it.partNo,it.lot,it.content,it.start,it.end,workMin(it.start,it.end)??"",it.prod??"",it.ok??"",it.ng??"",...(i===0?(D=>DOWN.map(([k])=>D[k]||""))(logDown(l)):DOWN.map(()=>"")),i===0?(l.notes||""):""]})));
-  table("작업일보 상세",["작업일자","근무","작업반","설비","작업자","작성 반장","상태","순번","품번","LOT NO","작업 내용","시작","종료","작업시간(분)","생산","OK","NG",...DOWN.map(([,l])=>l),"특이사항"],det,[11,6,10,12,9,9,7,5,18,14,14,7,7,9,8,8,6,8,8,8,8,6,6,40]);
+  table("작업일보 상세",["작업일자","근무","작업반","설비","작업자","작성 반장","상태","순번","품번","LOT NO","작업 내용","시작","종료","작업시간(분)","생산","OK","NG",...DOWN.map(([,l])=>l),"특이사항"],det,[11,6,10,12,9,9,7,5,18,14,14,7,7,9,8,8,6,...DOWN.map(()=>10),40]);
   const sub=[];logs.forEach(l=>{const per=(l.items||[]).some(i=>Array.isArray(i.subs));
     if(per)(l.items||[]).forEach(i=>(i.subs||[]).forEach(s=>sub.push({cells:[l.date,shiftName(l.shift),l.line,l.equipNo,i.partNo,s.partNo,s.lot]})));
     else (l.subs||[]).forEach(s=>sub.push({cells:[l.date,shiftName(l.shift),l.line,l.equipNo,s.for||(l.items||[]).map(i=>i.partNo).join(", "),s.partNo,s.lot]}))});
+  const dv=[];logs.forEach(l=>(l.downs||[]).forEach(e=>dv.push({cells:[l.date,shiftName(l.shift),l.line,l.equipNo,DN_LED[dnLedOf(l.eqType)],e.label,e.grade==="-"?"":e.grade,e.start,e.end||"정지 중",e.min??"",e.sym,e.act,e.led?"대장":"일보만"]})));
+  if(dv.length)table("비가동 상세",["작업일자","근무","작업반","설비","구분","항목","등급","시작","종료","비가동(분)","문제현상","조치내용","기록"],dv,[11,6,10,12,10,28,6,7,8,10,30,30,8]);
   table("하위부품 LOT",["작업일자","근무","작업반","설비","작업 품번","하위부품 품번","LOT (입고일)"],sub,[11,6,10,12,24,20,16]);
   try{await downloadWb(wb,`작업실적_${$("#ws-from").value}_${$("#ws-to").value}${L?"_"+L:""}.xlsx`);toast("실적 엑셀을 내려받았습니다")}catch(e){toast("엑셀을 만들지 못했습니다: "+(e.message||e))}
 });
@@ -2111,6 +2237,7 @@ async function fxDownload(){if(!st.admin)return;if(!window.ExcelJS){toast("엑�
       if(si===0&&items.length){v[FX.partNo-1]=it.partNo||"";v[FX.lot-1]=it.lot||"";v[FX.start-1]=it.start||"";v[FX.end-1]=it.end||"";v[FX.prod-1]=it.prod??"";v[FX.ok-1]=it.ok??"";v[FX.ng-1]=it.ng??""}
       v[FX.subPart-1]=x.partNo||"";v[FX.subLot-1]=x.lot||"";
       v.forEach((val,i)=>{const c=row.getCell(i+1);c.value=val;c.border=box;const col=i+1;
+        if(col>=FX.down&&col<FX.notes&&(l.downs||[]).length&&!TIME_KEYS.includes(DOWN[col-FX.down][0]))c.fill=grey;
         if(col<=7||(si>0&&col>=FX.partNo&&col<FX.subPart)||(!(ii===0&&si===0)&&(col===FX.worker||col>=FX.down)))c.fill=grey;
         if([FX.lot,FX.start,FX.end,FX.subLot].includes(col))c.numFmt="@"})})})});
     const hist=[];logs.forEach(l=>(l.edits||[]).forEach(e=>(e.changes||[]).forEach(c=>hist.push([l.id,l.date,shiftName(l.shift),l.equipNo,e.at||"",e.by||"",e.via||"",c.f,c.from??"",c.to??""]))));
@@ -2126,7 +2253,7 @@ async function fxUpload(e){const file=e.target.files&&e.target.files[0];e.target
   try{if(!window.ExcelJS)throw new Error("엑셀 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도하세요");if(!/\.xlsx$/i.test(file.name))throw new Error("내려받은 수정용 엑셀(.xlsx)만 올릴 수 있습니다");
     box.innerHTML=`<div class="progress">파일을 읽는 중…</div>`;
     const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());const ws=wb.getWorksheet?(wb.getWorksheet("수정")||wb.worksheets[0]):wb.worksheets[0];if(!ws)throw new Error("시트가 없습니다");
-    if(fxStr(ws.getRow(3).getCell(1).value)!=="일보ID"||fxStr(ws.getRow(3).getCell(FX.subLot).value)!=="하위부품 LOT")throw new Error("수정용 엑셀 양식이 아닙니다. ① 수정용 엑셀 내려받기로 받은 파일을 고쳐서 올려 주세요");
+    if(fxStr(ws.getRow(3).getCell(1).value)!=="일보ID"||fxStr(ws.getRow(3).getCell(FX.subLot).value)!=="하위부품 LOT"||fxStr(ws.getRow(3).getCell(FX.notes).value)!=="특이사항"||fxStr(ws.getRow(3).getCell(FX.down).value)!==FX_COLS[FX.down-1])throw new Error("수정용 엑셀 양식이 아니거나 비가동 항목이 바뀌기 전에 받은 파일입니다. ① 수정용 엑셀 내려받기로 받은 파일을 고쳐서 올려 주세요");
     const rows=[];ws.eachRow({includeEmpty:false},(row,rn)=>{if(rn<4)return;const g=i=>row.getCell(i).value;const id=fxStr(g(1));if(!id)return;rows.push({rn,id,ii:parseInt(fxStr(g(2)),10),si:parseInt(fxStr(g(3)),10),g})});
     if(!rows.length)throw new Error("고칠 줄이 없습니다");
     const ids=[...new Set(rows.map(r=>r.id))],dates=ids.map(x=>x.slice(0,10)).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort();
@@ -2136,7 +2263,7 @@ async function fxUpload(e){const file=e.target.files&&e.target.files[0];e.target
     for(const id of ids){const old=cur.get(id);const rs=rows.filter(r=>r.id===id);if(!old){errs.push(`${id}: 웹에 없는 일보입니다 (${rs.map(r=>r.rn).join(",")}행)`);continue}
       const items=fxItems(old).map(it=>Object.assign({},it,{down:Object.assign({},it.down),subs:it.subs.map(x=>Object.assign({},x))}));
       const oldItems=fxItems(old),le=[],oldDown=logDown(old);let worker=old.worker||"",notes=old.notes||"",down=Object.assign({},oldDown);
-      const head=rs.find(r=>r.ii===1&&r.si===1);if(head){worker=fxStr(head.g(FX.worker));notes=fxStr(head.g(FX.notes));DOWN.forEach(([k,lab],di)=>{const n=fxNum(head.g(FX.down+di));if(Number.isNaN(n))le.push(`${head.rn}행 비가동 ${lab}은 분 단위 숫자`);else down[k]=n||0})}
+      const head=rs.find(r=>r.ii===1&&r.si===1);if(head){worker=fxStr(head.g(FX.worker));notes=fxStr(head.g(FX.notes));DOWN.forEach(([k,lab],di)=>{const n=fxNum(head.g(FX.down+di));if(Number.isNaN(n))le.push(`${head.rn}행 비가동 ${lab}은 분 단위 숫자`);else if((old.downs||[]).length&&!TIME_KEYS.includes(k)){if((n||0)!==(oldDown[k]||0))warns.push(`${old.equipNo} ${old.date} ${shiftName(old.shift)}: 비가동 ${lab}은 1건씩 적은 기록이라 엑셀로 바뀌지 않습니다. 웹 일보에서 고치세요`)}else down[k]=n||0})}
       const byItem=new Map();rs.forEach(r=>{if(!(r.ii>=1)){le.push(`${r.rn}행: 품번순번이 없습니다`);return}if(!byItem.has(r.ii))byItem.set(r.ii,[]);byItem.get(r.ii).push(r)});
       [...byItem.keys()].sort((a,b)=>a-b).forEach(ii=>{const rr=byItem.get(ii).slice().sort((a,b)=>(a.si>=1?a.si:1e9)-(b.si>=1?b.si:1e9)||a.rn-b.rn);
         if(ii>items.length+1){le.push(`${rr[0].rn}행: 품번순번 ${ii} 앞의 품번이 없습니다`);return}
@@ -2201,7 +2328,7 @@ async function arBackup(){if(!ar.logs||!ar.logs.length)return;if(!window.ExcelJS
     const hr=ws.getRow(3);headers.forEach((h,i)=>{const c=hr.getCell(i+1);c.value=h;c.font={bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFE8ECF0"}};c.border=box});
     rows.forEach((r,ri)=>{const row=ws.getRow(4+ri);r.forEach((v,i)=>{const c=row.getCell(i+1);c.value=v;c.border=box})});return ws};
   const det=[];logs.forEach(l=>(l.items||[]).forEach((it,i)=>det.push([l.date,shiftName(l.shift),l.line,l.equipNo,l.worker||"",l.writer||"",l.status==="done"?"완료":"작업중",i+1,it.partNo||"",it.lot||"",it.start||"",it.end||"",workMin(it.start,it.end)??"",it.prod??"",it.ok??"",it.ng??"",...(i===0?(D=>DOWN.map(([k])=>D[k]||""))(logDown(l)):DOWN.map(()=>"")),i===0?(l.notes||""):""])));
-  sheet("작업일보 상세",["작업일자","근무","작업반","설비","작업자","작성 반장","상태","순번","품번","LOT NO","시작","종료","작업시간(분)","생산","OK","NG",...DOWN.map(([,l])=>l),"특이사항"],det,[11,6,10,12,9,9,7,5,18,14,7,7,9,8,8,6,8,8,8,8,6,6,40]);
+  sheet("작업일보 상세",["작업일자","근무","작업반","설비","작업자","작성 반장","상태","순번","품번","LOT NO","시작","종료","작업시간(분)","생산","OK","NG",...DOWN.map(([,l])=>l),"특이사항"],det,[11,6,10,12,9,9,7,5,18,14,7,7,9,8,8,6,...DOWN.map(()=>10),40]);
   const sub=[];logs.forEach(l=>{const per=(l.items||[]).some(i=>Array.isArray(i.subs));
     if(per)(l.items||[]).forEach(i=>(i.subs||[]).forEach(x=>sub.push([l.date,shiftName(l.shift),l.line,l.equipNo,i.partNo||"",x.partNo||"",x.lot||""])));
     else (l.subs||[]).forEach(x=>sub.push([l.date,shiftName(l.shift),l.line,l.equipNo,x.for||(l.items||[]).map(i=>i.partNo).join(", "),x.partNo||"",x.lot||""]))});
@@ -2217,6 +2344,9 @@ async function arDelete(){if(!st.admin||!ar.logs||ar.bakKey!==ar.key||ar.busy)re
   catch(e){ar.busy=false;toast("삭제 중 오류: "+st.api.errText(e)+" — 다시 조회해 남은 건을 확인하세요");ar.logs=null;ar.key="";arRender()}}
 
 /* ---------- 작업일보 양식 엑셀 (원래 종이 양식 모양 그대로, 일보 1건 = 시트 1장) ---------- */
+/* 종이 양식의 비가동 6칸: JIG 교체 | 설비수리(설비·지그·소모품 전체) | 용접수정(티칭 일부 수정) | 3정5S | 교육 | 기타(단품 불량 포함). 자세한 내용은 특이사항에 */
+const formDown=D=>[D.jig,DOWN.map(([k])=>k).filter(k=>!["jig","weld","s5","edu","etc","mat"].includes(k)).reduce((n,k)=>n+(D[k]||0),0),D.weld,D.s5,D.edu,(D.etc||0)+(D.mat||0)];
+const dnLines=l=>(l.downs||[]).map(e=>`[비가동] ${e.start}~${e.end||"정지 중"} ${e.label}${e.grade&&e.grade!=="-"?`(${e.grade})`:""}${e.sym?` ${e.sym}`:""}${e.act?` → ${e.act}`:""}`).join("\n");
 function buildFormSheet(wb,name,l){
   const S=FORM_SPEC,ws=wb.addWorksheet(name,{pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:0.25,right:0.25,top:0.75,bottom:0.75,header:0.3,footer:0.3}}});
   ws.columns=S.widths.map(w=>({width:w}));
@@ -2236,11 +2366,11 @@ function buildFormSheet(wb,name,l){
     ws.getCell(r,4).value=t(it&&it.start);ws.getCell(r+1,4).value=t(it&&it.end);
     if(!it)continue;
     put(r,1,it.partNo);put(r,6,it.lot);put(r,7,it.content);put(r,9,it.prod);put(r,10,it.ok);put(r,11,it.ng);
-    if(i===0&&l._down)DOWN.forEach(([k],j)=>{const v=l._down[k];if(v)put(r,12+j,v)});
+    if(i===0&&l._down)formDown(l._down).forEach((v,j)=>{if(v)put(r,12+j,v)});
     [1,6,7].forEach(c=>{ws.getCell(r,c).alignment=Object.assign({},ws.getCell(r,c).alignment,{wrapText:true,shrinkToFit:false})});
   }
   (l.subs||[]).slice(0,10).forEach((s,i)=>{const r=16+(i%5),c=i<5?[1,3]:[9,12];put(r,c[0],s.partNo);put(r,c[1],s.lot)});
-  if(l.notes){const c=ws.getCell(24,1);c.value=l.notes;c.font={name:"맑은 고딕",size:12};c.alignment={horizontal:"left",vertical:"top",wrapText:true}}
+  if(l.notes){const c=ws.getCell(24,1);c.value=l.notes;c.font={name:"맑은 고딕",size:l._dn?10:12};c.alignment={horizontal:"left",vertical:"top",wrapText:true}}
   const foot=ws.getCell(32,1);foot.value=`${l._page?`${l._page}장 · `:""}작성 반장: ${l.writer||"-"} · 상태: ${l.status==="done"?"완료":"작업중(완료수량 미입력)"} · 최종 저장: ${l.updatedAtMs?new Date(l.updatedAtMs).toLocaleString("ko-KR"):"-"}`;foot.font={name:"맑은 고딕",size:9,color:{argb:"FF5B6876"}};
   ws.pageSetup.printArea="A1:Q32";
   return ws;
@@ -2262,23 +2392,23 @@ async function exportForms(logs,fname){
   logs.forEach(l=>{let base=`${l.line}_${l.equipNo}${logs.some(o=>o!==l&&o.line===l.line&&o.equipNo===l.equipNo)?"_"+l.date.slice(5)+(l.shift==="야"?"야":"주"):""}`.replace(/[\\\/\?\*\[\]:]/g,"_").slice(0,28),n=2;
     const pages=formPages(l);
     pages.forEach((pgd,pg)=>{const b2=pages.length>1?base.slice(0,24)+`(${pg+1})`:base;let nm=b2;while(used.has(nm))nm=b2.slice(0,26)+"_"+n++;used.add(nm);
-      buildFormSheet(wb,nm,Object.assign({},l,{items:pgd.items,subs:pgd.subs,notes:pg===0?l.notes:"",_down:pg===0?logDown(l):null,_page:pages.length>1?`${pg+1}/${pages.length}`:""}))})});
+      buildFormSheet(wb,nm,Object.assign({},l,{items:pgd.items,subs:pgd.subs,notes:pg===0?[l.notes,dnLines(l)].filter(Boolean).join("\n"):"",_dn:(l.downs||[]).length>0,_down:pg===0?logDown(l):null,_page:pages.length>1?`${pg+1}/${pages.length}`:""}))})});
   await downloadWb(wb,fname);
 }
 
 /* ---------- 설비 관리 ---------- */
 function renderEquip(){
-  const box=$("#eqList");if(!box)return;$("#eqAdd").hidden=!st.admin;
-  $("#eqNote").textContent=st.admin?"설비 현황 화면에 여기 등록된 설비가 작업반 · 설비구분별로 나타납니다. 삭제해도 지난 일보와 실적은 그대로 남습니다.":"설비는 관리자만 추가·삭제할 수 있습니다.";
+  const box=$("#eqList");if(!box)return;$("#eqAdd").hidden=!canMaster();
+  $("#eqNote").textContent=canMaster()?"설비 현황 화면에 여기 등록된 설비가 작업반 · 설비구분별로 나타납니다. 삭제해도 지난 일보와 실적은 그대로 남습니다.":"설비는 관리자만 추가·삭제할 수 있습니다.";
   const lines=wlLock()?[wlLock()]:allLines().filter(l=>wl.equip.some(e=>e.line===l)||st.lines.includes(l));
   box.innerHTML=lines.map(l=>{
     const eqs=wl.equip.filter(e=>e.line===l).slice().sort((a,b)=>typeOrder(a.type||"")-typeOrder(b.type||"")||natCmp(a.no,b.no));
     const cnt=EQ_TYPES.map(t=>[t,eqs.filter(e=>e.type===t).length]).filter(x=>x[1]).map(([t,n])=>`${typeLabel(t)} ${n}`).join(" · ");
-    return `<div><div class="label" style="margin-bottom:4px">${esc(l)} · ${eqs.length}대${cnt?` (${cnt})`:""}</div><div class="plist">${eqs.length?eqs.map(e=>`<div class="pitem eqrow"><div class="eqinfo"><div><span class="pn">${esc(e.no)}</span> ${typePill(e.type)}</div><div class="progress mono">${(e.parts||[]).length?esc(e.parts.map(p=>p+(bomOf(p).length?`(하위 ${bomOf(p).length})`:"")).join(", ")):"생산품번 미지정"}</div></div>${st.admin?`<div class="row"><select class="tsel" data-settype="${esc(e.id)}" aria-label="${esc(e.no)} 설비구분">${["",...EQ_TYPES].map(t=>`<option value="${t}"${(e.type||"")===t?" selected":""}>${typeLabel(t)}</option>`).join("")}</select><button class="btn small danger" type="button" data-rmeq="${esc(e.id)}">삭제</button></div>`:""}</div>`).join(""):`<div class="progress">등록된 설비 없음</div>`}</div></div>`}).join("")||`<div class="empty">등록된 설비가 없습니다.</div>`;
+    return `<div><div class="label" style="margin-bottom:4px">${esc(l)} · ${eqs.length}대${cnt?` (${cnt})`:""}</div><div class="plist">${eqs.length?eqs.map(e=>`<div class="pitem eqrow"><div class="eqinfo"><div><span class="pn">${esc(e.no)}</span> ${typePill(e.type)}</div><div class="progress mono">${(e.parts||[]).length?esc(e.parts.map(p=>p+(bomOf(p).length?`(하위 ${bomOf(p).length})`:"")).join(", ")):"생산품번 미지정"}</div></div>${canMaster()?`<div class="row"><select class="tsel" data-settype="${esc(e.id)}" aria-label="${esc(e.no)} 설비구분">${["",...EQ_TYPES].map(t=>`<option value="${t}"${(e.type||"")===t?" selected":""}>${typeLabel(t)}</option>`).join("")}</select><button class="btn small danger" type="button" data-rmeq="${esc(e.id)}">삭제</button></div>`:""}</div>`).join(""):`<div class="progress">등록된 설비 없음</div>`}</div></div>`}).join("")||`<div class="empty">등록된 설비가 없습니다.</div>`;
   const nb=$("#bomNote");if(nb){const n=Object.keys(wl.bom||{}).length,ns=Object.values(wl.bom||{}).reduce((a,x)=>a+(x||[]).length,0),np=wl.equip.filter(e=>(e.parts||[]).length).length;nb.textContent=`현재 등록: 생산품번이 지정된 설비 ${np}대 · 하위부품이 등록된 생산품번 ${n}개(하위부품 ${ns}건)`}
 }
 $("#eqList").addEventListener("click",async e=>{
-  if(!st.admin)return;
+  if(!canMaster())return;
   const up=e.target.closest("[data-up]");
   if(up){const list=wl.equip.slice(),i=list.findIndex(x=>x.id===up.dataset.up);if(i<0)return;let j=i-1;while(j>=0&&(list[j].line!==list[i].line||(list[j].type||"")!==(list[i].type||"")))j--;if(j<0)return;[list[i],list[j]]=[list[j],list[i]];try{await st.api.setEquip(list)}catch(err){toast("저장하지 못했습니다: "+st.api.errText(err))}return}
   const b=e.target.closest("[data-rmeq]");if(!b)return;
@@ -2286,11 +2416,11 @@ $("#eqList").addEventListener("click",async e=>{
   try{await st.api.setEquip(wl.equip.filter(x=>x.id!==b.dataset.rmeq));toast("설비를 삭제했습니다 (지난 일보는 그대로 남습니다)")}catch(err){toast("삭제하지 못했습니다: "+st.api.errText(err))}
 });
 $("#eqList").addEventListener("change",async e=>{
-  const sel=e.target.closest("[data-settype]");if(!sel||!st.admin)return;
+  const sel=e.target.closest("[data-settype]");if(!sel||!canMaster())return;
   const list=wl.equip.map(x=>x.id===sel.dataset.settype?Object.assign({},x,{type:sel.value}):x);
   try{await st.api.setEquip(list);toast("설비구분을 바꿨습니다")}catch(err){toast("저장하지 못했습니다: "+st.api.errText(err))}
 });
-$("#eq-add").addEventListener("click",async()=>{
+$("#eq-add").addEventListener("click",async()=>{if(!canMaster())return;
   const line=$("#eq-line").value,nos=$("#eq-no").value.split(/[,，\n]/).map(s=>s.trim().replace(/\s+/g," ")).filter(Boolean);
   if(!line){toast("작업반을 고르세요");return}if(!nos.length){toast("설비번호를 입력하세요");return}
   const bad=nos.find(n=>n.length>20);if(bad){toast("설비번호는 20자 이내로 입력하세요");return}
@@ -2374,7 +2504,7 @@ function prepMasterImport(m){
     <div class="row">${any?`<button class="btn small primary" type="button" id="eq-commit">저장</button>`:""}<button class="btn small" type="button" id="eq-cancel">취소</button></div></div>`;
 }
 $("#eq-file").addEventListener("change",async e=>{
-  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f||!st.admin)return;
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f||!canMaster())return;
   try{
     let rows;
     if(/\.xlsx$/i.test(f.name)){
@@ -2394,7 +2524,7 @@ $("#eq-file").addEventListener("change",async e=>{
 });
 $("#eq-preview").addEventListener("click",async e=>{
   if(e.target.id==="eq-cancel"){eqImport=null;$("#eq-preview").innerHTML="";return}
-  if(e.target.id!=="eq-commit"||!eqImport||!st.admin)return;
+  if(e.target.id!=="eq-commit"||!eqImport||!canMaster())return;
   const b=e.target;b.disabled=true;b.textContent="저장 중…";
   try{
     const {list,bom,newLines,eqChanged,bomChanged}=eqImport;
@@ -2424,7 +2554,7 @@ $("#eq-tpl").addEventListener("click",async()=>{
 });
 
 /* ---------- 계정별 권한 (관리자) ---------- */
-function roleText(r){const w=(r.wl==="line"?`작업일보 ${r.line}만`:r.wl==="none"?"작업일보 사용 안 함":"작업일보 전체 반")+(r.wl!=="none"&&r.wlView===true?" (보기 전용)":"")+(r.wl!=="none"&&r.wlShift?` · ${r.wlShift==="야"?"야간":"주간"}만`:"");return `${w} · 파괴검사 ${r.weld===false?"사용 안 함":"사용"} · 입고검사 ${(("iqc" in r)?r.iqc:r.weld)===false?"사용 안 함":"사용"}`}
+function roleText(r){const w=(r.wl==="line"?`작업일보 ${r.line}만`:r.wl==="none"?"작업일보 사용 안 함":"작업일보 전체 반")+(r.wl!=="none"&&r.wlView===true?" (보기 전용)":"")+(r.wl!=="none"&&r.wlMaster===true&&r.wlView!==true?" · 설비·품번 관리":"")+(r.dnQc===true?" · 비가동 품질확인":"")+(r.wl!=="none"&&r.wlShift?` · ${r.wlShift==="야"?"야간":"주간"}만`:"");return `${w} · 파괴검사 ${r.weld===false?"사용 안 함":"사용"} · 입고검사 ${(("iqc" in r)?r.iqc:r.weld)===false?"사용 안 함":"사용"}`}
 function renderRoles(){
   const box=$("#roleAdmin");if(!box)return;box.hidden=!st.admin;{const a=$("#wlArchive");if(a)a.hidden=!st.admin;arInit();const fx=$("#wlFix");if(fx)fx.hidden=!st.admin;fxInit()}if(!st.admin)return;
   const sel=$("#r-wl"),pv=sel.value;
@@ -2436,7 +2566,7 @@ function renderRoles(){
 $("#roleList").addEventListener("click",async e=>{
   if(!st.admin)return;
   const ed=e.target.closest("[data-redit]");
-  if(ed){const em=ed.dataset.redit,r=st.roles[em]||{};$("#r-id").value=em.endsWith("@"+ID_DOMAIN)?em.split("@")[0]:em;$("#r-wl").value=r.wl==="line"?"line:"+r.line:(r.wl||"all");$("#r-weld").value=r.weld===false?"0":"1";$("#r-iqc").value=(("iqc" in r)?r.iqc:r.weld)===false?"0":"1";$("#r-wlview").value=r.wlView===true?"1":"0";$("#r-wlshift").value=r.wlShift||"";$("#r-id").scrollIntoView({block:"center"});return}
+  if(ed){const em=ed.dataset.redit,r=st.roles[em]||{};$("#r-id").value=em.endsWith("@"+ID_DOMAIN)?em.split("@")[0]:em;$("#r-wl").value=r.wl==="line"?"line:"+r.line:(r.wl||"all");$("#r-weld").value=r.weld===false?"0":"1";$("#r-iqc").value=(("iqc" in r)?r.iqc:r.weld)===false?"0":"1";$("#r-wlview").value=r.wlView===true?"1":"0";$("#r-wlmaster").value=r.wlMaster===true?"1":"0";$("#r-wlshift").value=r.wlShift||"";$("#r-dnqc").value=r.dnQc===true?"1":"0";$("#r-id").scrollIntoView({block:"center"});return}
   const b=e.target.closest("[data-rdel]");if(!b)return;
   if(b.textContent!=="확인"){b.textContent="확인";setTimeout(()=>{if(b.isConnected)b.textContent="삭제"},3000);return}
   const users=Object.assign({},st.roles);delete users[b.dataset.rdel];
@@ -2446,8 +2576,8 @@ $("#r-save").addEventListener("click",async()=>{
   if(!st.admin)return;
   const raw=$("#r-id").value.trim();if(!raw){toast("아이디를 입력하세요");return}
   const em=toLoginEmail(raw);if(ADMIN_EMAILS.includes(em)){toast("관리자 계정은 제한할 수 없습니다");return}
-  const v=$("#r-wl").value,r={weld:$("#r-weld").value==="1",iqc:$("#r-iqc").value==="1",wl:v.startsWith("line:")?"line":v,line:v.startsWith("line:")?v.slice(5):"",wlView:$("#r-wlview").value==="1",wlShift:$("#r-wlshift").value};
-  if(r.wl==="none"&&!r.weld&&!r.iqc&&!confirmArm("r-save")){toast("모든 메뉴를 막으면 이 계정은 아무것도 못 씁니다. 맞으면 한 번 더 누르세요");return}
+  const v=$("#r-wl").value,r={weld:$("#r-weld").value==="1",iqc:$("#r-iqc").value==="1",wl:v.startsWith("line:")?"line":v,line:v.startsWith("line:")?v.slice(5):"",wlView:$("#r-wlview").value==="1",wlMaster:$("#r-wlmaster").value==="1",wlShift:$("#r-wlshift").value,dnQc:$("#r-dnqc").value==="1"};
+  if(r.wl==="none"&&!r.weld&&!r.iqc&&!r.dnQc&&!confirmArm("r-save")){toast("모든 메뉴를 막으면 이 계정은 아무것도 못 씁니다. 맞으면 한 번 더 누르세요");return}
   try{await st.api.setRoles(Object.assign({},st.roles,{[em]:r}));$("#r-id").value="";toast(`${raw}: ${roleText(r)}`)}catch(err){toast("저장하지 못했습니다: "+st.api.errText(err))}
 });
 const armT={};function confirmArm(k){if(armT[k]&&Date.now()-armT[k]<4000){armT[k]=0;return true}armT[k]=Date.now();return false}
@@ -2868,14 +2998,158 @@ $("#iq-std").addEventListener("click",async e=>{
 });
 window.addEventListener("beforeunload",e=>{if(iq.se&&iq.se.dirty){e.preventDefault();e.returnValue=""}});
 
+/* =========================================================
+   비가동 관리대장 (용접설비 / 조립설비 / 기타설비 따로)
+   - 내용: 작업일보 worklogs.downs (건별 비가동). 일보를 고치면 대장도 같이 바뀜
+   - 품질확인: downchk/{일보ID_비가동ID} (등급 확정, 점검 결과, 직전품, 초품 식별, 확인자) — 관리자·품질확인 권한 계정만
+   - 월 검토: dnReview/{대장_월}
+   ========================================================= */
+const dn={led:"w",month:"",key:"",logs:[],chks:[],revs:[],uns:[],cur:null,f:null,busy:false,started:false,cfgOn:false};
+const DN_ST={open:["ng","정지 중"],wait:["warn","품질확인 대기"],chg:["info","확인 필요"],ng:["ng","NG"],ok:["ok","확인 완료"]};
+const dnLock=()=>st.role.dnQc?"":wlLock();
+function dnStart(){
+  if(!st.user||!canDn())return;
+  if(!dn.started){dn.started=true;$("#dn-month").value=dn.month=dn.month||defaultShift().date.slice(0,7);
+    if(st.role.wl==="none"&&!dn.cfgOn&&st.api.watchWlCfg){dn.cfgOn=true;st.api.watchWlCfg(c=>{wl.cfg=c||{};renderDn()},()=>{})}}
+  dnWatch();
+}
+function dnStop(){dn.uns.forEach(u=>u&&u());Object.assign(dn,{uns:[],key:"",logs:[],chks:[],revs:[],started:false,cfgOn:false,month:"",cur:null});const d=$("#dnDlg");if(d.open)d.close()}
+function dnWatch(){
+  if(!dn.started||!dn.month)return;const lock=dnLock(),key=dn.month+"|"+lock;if(key===dn.key)return;
+  dn.uns.forEach(u=>u&&u());dn.key=key;dn.logs=[];dn.chks=[];dn.revs=[];const M=dn.month;
+  const ok=f=>x=>{if(dn.key!==key)return;f(x);renderDn()},er=e=>{if(dn.key===key)showBanner("비가동 관리대장을 불러오지 못했습니다: "+st.api.errText(e))};
+  dn.uns=[st.api.watchDnLogs(M,lock,ok(x=>dn.logs=x),er),st.api.watchDnChk(M,lock,ok(x=>dn.chks=x),er),st.api.watchDnReview(M,ok(x=>dn.revs=x),er)];
+}
+const dnKey=(l,e)=>l.id+"_"+e.id;
+/* 일보 + 품질확인 → 대장 줄. led="" 이면 전체 대장 */
+function dnRows(logs,chks,led){
+  const cm=new Map(chks.map(c=>[c.id,c])),seen=new Set(),out=[];
+  logs.forEach(l=>{const L=dnLedOf(l.eqType);(l.downs||[]).forEach(e=>{if(!e.led)return;const k=dnKey(l,e),c=cm.get(k);seen.add(k);
+    let s=!e.end?"open":"wait";if(c)s=c.ledger!==L||c.code!==e.code||c.start!==e.start||c.end!==e.end||c.gone?"chg":c.result==="NG"?"ng":"ok";
+    out.push({k,led:L,date:l.date,shift:l.shift,line:l.line,equipNo:l.equipNo,worker:l.worker||"",parts:(l.items||[]).map(i=>i.partNo).filter(Boolean),notes:l.notes||"",ev:e,chk:c,s,logId:l.id,month:l.month||l.date.slice(0,7)})})});
+  /* 품질확인은 있는데 일보에 없는 건: 지워졌거나 기준에서 빠짐. 1년 지나 보관 처리된 일보는 확인 당시 내용으로 계속 보여 줌 */
+  chks.forEach(c=>{if(seen.has(c.id)||c.gone)return;const old=c.date<=arLimit()&&!logs.some(l=>l.id===c.logId);
+    out.push({k:c.id,led:c.ledger,date:c.date,shift:c.shift,line:c.line,equipNo:c.equipNo,worker:c.worker||"",parts:c.parts||[],notes:"",ev:{id:c.evId,code:c.code,label:c.label,grade:c.grade0||c.grade,start:c.start,end:c.end,min:c.min,sym:c.sym,act:c.act},chk:c,s:old?(c.result==="NG"?"ng":"ok"):"chg",lost:!old,logId:c.logId,month:c.month})});
+  const t=r=>{const b=r.shift==="야"?1080:360;return r.date+(r.shift==="야"?"1":"0")+String((toMin(r.ev.start||"00:00")-b+1440)%1440).padStart(4,"0")};
+  return out.filter(r=>!led||r.led===led).sort((a,b)=>t(a)<t(b)?-1:t(a)>t(b)?1:natCmp(a.equipNo,b.equipNo));
+}
+const dnGrade=r=>(r.chk&&r.s!=="chg"&&r.chk.grade)||r.ev.grade||"";
+const grTag=g=>g&&g!=="-"?`<span class="gr ${esc(g)}">${esc(g)}</span>`:"-";
+function renderHomeDn(){const el=$("#homeDn");if(!el||!dn.started)return;const rs=dnRows(dn.logs,dn.chks,""),n=s=>rs.filter(r=>r.s===s).length;
+  el.innerHTML=`<span>${+dn.month.slice(5)}월 ${rs.length}건</span>`+["open","wait","chg","ng"].filter(n).map(s=>`<span class="pill ${DN_ST[s][0]}">${DN_ST[s][1]} ${n(s)}</span>`).join("")}
+function renderDn(){
+  renderHomeDn();const L=dn.led;if($("#v-dn").hidden||!dn.started)return;
+  $("#dn-title").textContent=`${DN_LED[L]} 비가동 이력관리 대장`;$("#dn-basis").textContent=L==="w"?"용접설비 · SPOT설비":L==="a"?"조립설비":"용접·조립이 아닌 설비 · 등급 없음";
+  $("#dn-trial").hidden=dn.month>=DN_START.slice(0,7);
+  const all=dnRows(dn.logs,dn.chks,L),lock=dnLock(),ls0=lock?[lock]:[...new Set(allLines().concat(all.map(r=>r.line)))],sl=$("#dn-line"),pv=sl.value;
+  sl.innerHTML=(lock?"":`<option value="">전체 작업반</option>`)+ls0.map(x=>`<option>${esc(x)}</option>`).join("");sl.disabled=!!lock;if(ls0.includes(pv))sl.value=pv;
+  const F=sl.value,S=$("#dn-stat").value;all.forEach((r,i)=>r.no=i+1);
+  const inLine=all.filter(r=>!F||r.line===F),rows=inLine.filter(r=>!S||r.s===S),n=s=>inLine.filter(r=>r.s===s).length;
+  $("#dn-sum").innerHTML=`<span><b>${inLine.length}</b>건</span>`+["open","wait","chg","ng","ok"].map(s=>`<span><b>${n(s)}</b>${DN_ST[s][1]}</span>`).join("");
+  const pend=inLine.filter(r=>r.s!=="ok");$("#dn-pendbox").hidden=!pend.length;
+  $("#dn-pend").innerHTML=pend.map(r=>`<button type="button" class="eqcard s-${r.s==="open"||r.s==="ng"?"none":r.s==="chg"?"chg":"started"}" data-dnk="${esc(r.k)}"><span class="no"><span>${esc(r.equipNo)} ${L==="o"?"":grTag(dnGrade(r))}</span><span class="pill ${DN_ST[r.s][0]}">${DN_ST[r.s][1]}</span></span><span class="meta">${esc(r.date.slice(5).replace("-","/"))} ${shiftName(r.shift)} · ${esc(r.line)}</span><span class="q">${esc(r.ev.start)}~${esc(r.ev.end||"")}${r.ev.min!=null?` · ${r.ev.min}분`:""}</span><span class="meta">${esc(r.ev.sym||r.ev.label)}</span></button>`).join("");
+  $("#dn-list").innerHTML=rows.length?`<table class="stat dntab"><thead><tr><th>번호</th><th>일자</th><th>설비번호</th><th>시작</th><th>종료</th><th>분</th><th>문제현상</th><th>조치내용</th>${L==="o"?"":"<th>등급</th><th>직전품</th><th>초품 식별</th>"}<th>품질확인</th><th>상태</th></tr></thead><tbody>${rows.map(r=>{const c=r.s==="chg"?null:r.chk;return `<tr data-dnk="${esc(r.k)}" tabindex="0"><td class="mono">${r.no}</td><td>${esc(r.date.slice(5).replace("-","/"))} ${r.shift==="야"?"야":"주"}</td><td class="mono">${esc(r.equipNo)}</td><td class="mono">${esc(r.ev.start)}</td><td class="mono">${esc(r.ev.end||"-")}</td><td>${r.ev.min??"-"}</td><td class="w">${esc(r.ev.sym||"")}<div class="progress" style="font-size:12px">${esc(r.ev.label)}</div></td><td class="w">${esc(r.ev.act||"")}</td>${L==="o"?"":`<td>${grTag(dnGrade(r))}</td><td>${c?esc(c.prev||"-"):""}</td><td>${c&&c.first?"V":""}</td>`}<td>${c?esc(c.byName):""}</td><td><span class="pill ${DN_ST[r.s][0]}">${DN_ST[r.s][1]}</span></td></tr>`}).join("")}</tbody></table>`:`<div class="empty">${inLine.length?"이 상태의 건이 없습니다.":"이 달에 대장에 올라온 비가동이 없습니다."}</div>`;
+  /* 월 집계: 대장 제외(짧은 비가동)까지 모두, 종료된 건만 */
+  const evs=dn.logs.filter(l=>dnLedOf(l.eqType)===L&&(!F||l.line===F)).flatMap(l=>(l.downs||[]).filter(e=>e.end).map(e=>({e,no:l.equipNo,line:l.line}))),sum=a=>a.reduce((t,x)=>t+(x.e.min||0),0);
+  $("#dn-aggnote").textContent=`종료된 비가동 ${evs.length}건 · ${fmtN(sum(evs))}분 (일보에만 남은 짧은 비가동 ${evs.filter(x=>!x.e.led).length}건 포함)`;
+  const grp=(kf)=>{const m=new Map();evs.forEach(x=>{const k=kf(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)});return [...m].map(([k,a])=>[k,a.length,sum(a)]).sort((a,b)=>b[2]-a[2])};
+  const tb=(h,rs)=>`<table class="stat"><thead><tr><th class="l">${h}</th><th>건수</th><th>시간(분)</th></tr></thead><tbody>${rs.map(r=>`<tr><td class="l">${esc(r[0])}</td><td>${r[1]}</td><td>${fmtN(r[2])}</td></tr>`).join("")}</tbody></table>`;
+  $("#dn-agg").hidden=$("#dn-top").hidden=!evs.length;$("#dn-agg").innerHTML=tb("항목",grp(x=>(x.e.grade!=="-"?x.e.grade+" · ":"")+x.e.label));$("#dn-top").innerHTML=tb("설비 (시간이 긴 순서, 10대까지)",grp(x=>`${x.line} ${x.no}`).slice(0,10));
+  const rv=dn.revs.find(x=>x.ledger===L),left=all.filter(r=>r.s!=="ok").length;
+  $("#dn-rev").textContent=rv?`${+dn.month.slice(5)}월 검토 완료: ${rv.byName} · ${new Date(rv.atMs).toLocaleString("ko-KR")} (${rv.count}건 기준)${rv.count!==all.length?` · 검토 뒤 건수가 ${all.length}건으로 바뀌었습니다`:""}`:`아직 검토하지 않았습니다.${left?` 처리할 건 ${left}건이 남아 있습니다.`:""}`;
+  const rb=$("#dn-revbtn");rb.hidden=!st.role.dnQc;rb.textContent=rv?"다시 검토 완료":"이 달 이력 검토 완료";rb.disabled=left>0||!all.length||!!lock;
+  $("#dn-cfg").hidden=!st.admin;if(document.activeElement!==$("#dn-min"))$("#dn-min").value=dnMin();
+  if(dn.cur&&$("#dnDlg").open&&!dn.f)dnDialog(dn.cur);
+}
+$("#dn-month").addEventListener("change",()=>{const v=$("#dn-month").value;if(!v)return;dn.month=v;dnWatch();renderDn()});
+["#dn-line","#dn-stat"].forEach(q=>$(q).addEventListener("change",renderDn));
+["#dn-pend","#dn-list"].forEach(q=>{$(q).addEventListener("click",e=>{const b=e.target.closest("[data-dnk]");if(b)dnDialog(b.dataset.dnk,true)});$(q).addEventListener("keydown",e=>{const b=e.target.closest("tr[data-dnk]");if(b&&e.key==="Enter")dnDialog(b.dataset.dnk,true)})});
+$("#dn-minsave").addEventListener("click",async()=>{if(!st.admin)return;const v=Math.round(+$("#dn-min").value);if($("#dn-min").value===""||!(v>=0&&v<=600)){toast("0~600분으로 입력하세요");return}
+  try{const c=Object.assign({},wl.cfg,{dnMin:v});await st.api.setWlCfg(c);wl.cfg=c;toast(`대장 기준 시간을 ${v}분으로 저장했습니다`);$("#dn-min").blur();renderDn()}catch(e){toast("저장하지 못했습니다: "+st.api.errText(e))}});
+$("#dn-revbtn").addEventListener("click",async()=>{if(!st.role.dnQc)return;const L=dn.led,all=dnRows(dn.logs,dn.chks,L);
+  try{await st.api.setDnReview(`${L}_${dn.month}`,{ledger:L,month:dn.month,count:all.length,by:st.user.uid,byName:dnName()});toast("월 검토를 저장했습니다")}catch(e){toast("저장하지 못했습니다: "+st.api.errText(e))}});
+const dnName=()=>ls.get("dn.name")||userName();
+/* ---------- 상세 · 품질확인 ---------- */
+function dnDialog(k,fresh){
+  const r=dnRows(dn.logs,dn.chks,"").find(x=>x.k===k),dlg=$("#dnDlg");if(!r){if(dlg.open)dlg.close();return}
+  dn.cur=k;const e=r.ev,c=r.chk,qc=!!st.role.dnQc;
+  if(fresh)dn.f=null;
+  $("#dnd-title").innerHTML=`${esc(r.equipNo)} · ${esc(r.date)} ${shiftName(r.shift)} <span class="pill ${DN_ST[r.s][0]}">${DN_ST[r.s][1]}</span>`;
+  const kv=[["대장",DN_LED[r.led]],["작업반 · 작업자",`${r.line} · ${r.worker||"-"}`],["생산품번",r.parts.join(", ")||"-"],["항목",e.label+(e.grade&&e.grade!=="-"?` (${e.grade}등급)`:"")],["비가동 시간",`${e.start} ~ ${e.end||"정지 중"}${e.min!=null?` · ${e.min}분`:""}`],["문제현상",e.sym||"-"],["조치내용",e.act||"-"]];if(r.notes)kv.push(["일보 특이사항",r.notes]);
+  let h=`<dl class="dnkv">${kv.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}</dl>`;
+  if(r.s==="chg")h+=`<div class="help">${r.lost?"품질확인 뒤 작업일보에서 지워졌거나 대장 기준에서 빠진 건입니다. 위 내용은 확인 당시 기록입니다.":`품질확인 뒤 작업일보가 바뀌었습니다. 확인 당시: ${esc(c.label)} ${esc(c.start)}~${esc(c.end)}. 다시 확인해 주세요.`}</div>`;
+  if(c)h+=`<div class="dnq"><b>품질확인 기록</b><dl class="dnkv">${[["확인",`${c.byName} · ${new Date(c.atMs).toLocaleString("ko-KR")}`],...(c.ledger==="o"?[]:[["확정 등급",c.grade],["직전품 검사",c.prev||"-"],["초품 식별",c.first?"완료":"-"]]),...(c.checks||[]).map(x=>[x.n,x.v]),["비고",c.note||"-"]].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></div>`;
+  if(r.lost){if(qc)h+=`<div class="row"><button class="btn" type="button" id="dnd-drop">확인했음, 대장에서 뺌</button></div>`}
+  else if(!e.end)h+=`<div class="progress">종료 시각이 저장되면 품질확인을 할 수 있습니다.</div>`;
+  else if(qc){if(c&&r.s!=="chg"&&!dn.f)h+=`<div class="row"><button class="btn small" type="button" id="dnd-re">다시 확인</button></div>`;else{if(!dn.f)dnForm(r);h+=dnFormHtml(r)}}
+  else if(!c)h+=`<div class="progress">품질 담당의 확인을 기다리고 있습니다.</div>`;
+  $("#dnd-body").innerHTML=h;if(!dlg.open)dlg.showModal();
+}
+function dnForm(r){dn.f={grade:r.led==="o"?"-":(r.chk&&r.s!=="chg"?r.chk.grade:r.ev.grade),checks:{},prev:r.chk&&r.s!=="chg"?r.chk.prev:"",first:false,note:r.chk?r.chk.note||"":"",name:dnName(),sig:JSON.stringify(r.ev)};if(r.chk&&r.s!=="chg")(r.chk.checks||[]).forEach(x=>dn.f.checks[x.n]=x.v)}
+const dnChecks=(led,g)=>(DN_CHECKS[led]||{})[g]||[];
+function dnFormHtml(r){const f=dn.f,o=(vs,cur)=>`<option value="">고르세요</option>`+vs.map(v=>`<option${v===cur?" selected":""}>${v}</option>`).join("");
+  const hint=r.ev.code==="repair"?(r.led==="w"?"설비 이상이 있었으면 용입검사, 이상이 없으면 파괴검사를 합니다. 하지 않은 검사는 해당없음으로 고르세요.":r.led==="a"?"설비 이상이 있었으면 직전품 검사, 이상이 없으면 초품 검사를 합니다.":""):"";
+  return `<div class="dnq" id="dnd-form"><b>품질확인 입력</b>${hint?`<div class="progress">${hint}</div>`:""}${r.led==="o"?"":`<div class="fields">
+    <label class="field"><span class="label">등급 확정 (제안 ${esc(r.ev.grade)})</span><select data-q="grade">${["A","B","C"].map(g=>`<option${g===f.grade?" selected":""}>${g}</option>`).join("")}</select></label>
+    ${dnChecks(r.led,f.grade).map(n=>`<label class="field"><span class="label">${n}</span><select data-qc="${n}">${o(["OK","NG","해당없음"],f.checks[n])}</select></label>`).join("")}
+    <label class="field"><span class="label">직전품 검사</span><select data-q="prev">${o(["OK","NG","-"],f.prev)}</select></label></div>
+    <label class="row"><input type="checkbox" data-q="first"${f.first?" checked":""} style="width:22px;height:22px"> 초품 식별 완료</label>`}
+    <div class="fields"><label class="field"><span class="label">비고 (NG면 조치 내용)</span><input data-q="note" maxlength="300" value="${esc(f.note)}"></label><label class="field"><span class="label">확인자</span><input data-q="name" maxlength="30" value="${esc(f.name)}"></label></div>
+    <div class="err" id="dnd-err"></div><button class="btn primary" type="button" id="dnd-save">품질확인 저장</button></div>`}
+$("#dnd-close").addEventListener("click",()=>$("#dnDlg").close());
+$("#dnDlg").addEventListener("close",()=>{dn.cur=null;dn.f=null});
+$("#dnDlg").addEventListener("input",e=>{const t=e.target,f=dn.f;if(!f)return;{const x=$("#dnd-err");if(x)x.textContent=""}if(t.dataset.qc)f.checks[t.dataset.qc]=t.value;else if(t.dataset.q)f[t.dataset.q]=t.type==="checkbox"?t.checked:t.value;if(t.dataset.q==="grade")dnDialog(dn.cur)});
+$("#dnDlg").addEventListener("click",async e=>{
+  if(e.target.id==="dnDlg"&&!dn.f){e.target.close();return}
+  const r=dn.cur&&dnRows(dn.logs,dn.chks,"").find(x=>x.k===dn.cur);if(!r||!st.role.dnQc||dn.busy)return;
+  if(e.target.id==="dnd-re"){dnForm(r);dnDialog(dn.cur);return}
+  if(e.target.id==="dnd-drop"){dn.busy=true;try{const d=Object.assign({},r.chk,{gone:true,by:st.user.uid,goneBy:dnName()});delete d.id;delete d.atMs;await st.api.setDnChk(r.k,d);$("#dnDlg").close();toast("대장에서 뺐습니다")}catch(err){toast("저장하지 못했습니다: "+st.api.errText(err))}dn.busy=false;return}
+  if(e.target.id!=="dnd-save"||!dn.f)return;
+  const f=dn.f,ev=r.ev,ns=dnChecks(r.led,f.grade),er=t=>{$("#dnd-err").textContent=t};
+  if(!f.name.trim())return er("확인자 이름을 입력하세요");
+  if(r.led!=="o"){const m=ns.find(n=>!f.checks[n]);if(m)return er(`${m} 결과를 고르세요`);if(!f.prev)return er("직전품 검사 결과를 고르세요. 안 했으면 -");if(r.led==="a"&&f.grade==="A"&&f.prev==="-")return er("조립 A등급은 직전품 검사가 필요합니다");if(!f.first)return er("초품 식별을 확인하세요")}
+  if(f.sig!==JSON.stringify(ev)){dn.f=null;dnDialog(dn.cur);const x=$("#dnd-err");if(x)x.textContent="입력하는 동안 작업일보가 바뀌었습니다. 위 내용을 다시 보고 입력하세요";return}
+  const checks=ns.map(n=>({n,v:f.checks[n]})),result=checks.some(x=>x.v==="NG")||f.prev==="NG"?"NG":"OK";
+  if(result==="NG"&&!f.note.trim())return er("NG가 있으면 비고에 조치 내용을 적으세요");
+  const hist=((r.chk&&r.chk.hist)||[]).concat(r.chk?[{at:r.chk.atMs,byName:r.chk.byName,grade:r.chk.grade,result:r.chk.result,start:r.chk.start,end:r.chk.end}]:[]).slice(-20);
+  dn.busy=true;e.target.disabled=true;ls.set("dn.name",f.name.trim());
+  try{await st.api.setDnChk(r.k,{logId:r.logId,evId:ev.id,ledger:r.led,date:r.date,month:r.month,shift:r.shift,line:r.line,equipNo:r.equipNo,worker:r.worker,parts:r.parts,code:ev.code,label:ev.label,grade0:ev.grade,start:ev.start,end:ev.end,min:ev.min??null,sym:ev.sym,act:ev.act,grade:f.grade,checks,prev:r.led==="o"?"":f.prev,first:!!f.first,note:f.note.trim(),result,hist,gone:false,by:st.user.uid,byName:f.name.trim(),email:st.user.email||""});
+    $("#dnDlg").close();toast(result==="NG"?"NG로 저장했습니다. 조치 뒤 다시 확인하세요":"품질확인을 저장했습니다")}
+  catch(err){er("저장하지 못했습니다: "+st.api.errText(err));e.target.disabled=false}
+  dn.busy=false;
+});
+/* ---------- 대장 엑셀 (지금 쓰는 종이 대장 모양) ---------- */
+async function dnExcel(rows,led,name){
+  if(!window.ExcelJS)throw new Error("엑셀 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도하세요");
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("비가동 이력관리 대장",{pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:"1:6",margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2}},views:[{state:"frozen",ySplit:6}]});
+  const thin={style:"thin"},box={top:thin,left:thin,bottom:thin,right:thin},mid={horizontal:"center",vertical:"middle",wrapText:true},F=(size,bold)=>({name:"맑은 고딕",size,bold:!!bold}),fill={type:"pattern",pattern:"solid",fgColor:{argb:led==="w"?"FFCCFFFF":"FFD9D9D9"}};
+  ws.columns=[6,9,13,9,9,34,34,7,10,8,12,22].map(w=>({width:w}));
+  ws.mergeCells("A1:I3");ws.getCell("A1").value=`■ ${led==="w"?"설비 비가동 이력관리 대장(다온)":DN_LED[led]+" 비가동 이력관리 대장"}`;ws.getCell("A1").font=F(20,1);ws.getCell("A1").alignment={vertical:"middle"};
+  ["J","K","L"].forEach((c,i)=>{ws.mergeCells(`${c}2:${c}3`);const h=ws.getCell(c+"1");h.value=["작 성","검 토","승 인"][i];[h,ws.getCell(c+"2"),ws.getCell(c+"3")].forEach(x=>{x.border=box;x.alignment=mid;x.font=F(10)})});ws.getRow(1).height=20;ws.getRow(2).height=22;ws.getRow(3).height=22;
+  ws.getCell("A4").value=name+(led==="a"?" · 등급은 「업무절차(조립)」 4항 기준":"");ws.getCell("A4").font=F(9);
+  const H=["번호","일자","설비번호","시작","종료","문제현상","조치내용","등급","직전품\n검사여부","초품\n식별","품질확인","비고"];
+  H.forEach((h,i)=>{const c=i+1;if(c===4||c===5){ws.getCell(6,c).value=h}else{ws.mergeCells(5,c,6,c);ws.getCell(5,c).value=h}});ws.mergeCells(5,4,5,5);ws.getCell(5,4).value="설비 비가동 시간";
+  for(let r=5;r<=6;r++)for(let c=1;c<=12;c++){const x=ws.getCell(r,c);x.border=box;x.fill=fill;x.alignment=mid;x.font=F(10,1)}ws.getRow(5).height=18;ws.getRow(6).height=18;
+  const n=Math.max(30,rows.length);for(let i=0;i<n;i++){const r=rows[i],c=r&&r.s!=="chg"?r.chk:null,row=ws.getRow(7+i);
+    const v=r?[i+1,`${+r.date.slice(5,7)}/${+r.date.slice(8)}`,r.equipNo,r.ev.start,r.ev.end||"정지 중",r.ev.sym||r.ev.label,r.ev.act||"",led==="o"?"-":dnGrade(r),c&&led!=="o"?c.prev||"-":"",c&&c.first?"V":"",c?c.byName:DN_ST[r.s][1],c?(c.result==="NG"?"NG · ":"")+(c.note||""):""]:[i+1,"","","","","","","","","","",""];
+    v.forEach((x,j)=>{const cell=row.getCell(j+1);cell.value=x;cell.border=box;cell.alignment=mid;cell.font=F(10)});const len=Math.max(String(v[5]).length,String(v[6]).length);row.height=Math.max(22,Math.ceil(len/20)*15+6)}
+  await downloadWb(wb,`비가동_이력관리대장_${DN_LED[led]}_${name.replace(/\s+/g,"_")}.xlsx`);
+}
+$("#dn-xlsx").addEventListener("click",async()=>{const F=$("#dn-line").value,rows=dnRows(dn.logs,dn.chks,dn.led).filter(r=>!F||r.line===F);
+  try{await dnExcel(rows,dn.led,`${dn.month.slice(0,4)}년 ${+dn.month.slice(5)}월${F?" "+F:""}`);toast("대장 엑셀을 내려받았습니다")}catch(e){toast("엑셀을 만들지 못했습니다: "+(e.message||e))}});
+$("#dn-xlsy").addEventListener("click",async()=>{const b=$("#dn-xlsy"),Y=dn.month.slice(0,4),F=$("#dn-line").value,led=dn.led;b.disabled=true;b.textContent="불러오는 중…";
+  try{const last=fmtDate(now()).slice(0,7),ms=Array.from({length:12},(_,i)=>`${Y}-${pad(i+1)}`).filter(m=>m<=last||m===dn.month),rs=await Promise.all(ms.map(m=>st.api.getDnMonth(m,dnLock())));
+    const rows=rs.flatMap(x=>dnRows(x.logs,x.chks,led)).filter(r=>!F||r.line===F);await dnExcel(rows,led,`${Y}년${F?" "+F:""}`);toast("연간 대장 엑셀을 내려받았습니다")}
+  catch(e){toast("엑셀을 만들지 못했습니다: "+(st.api.errText?st.api.errText(e):e))}b.disabled=false;b.textContent="연간 대장 엑셀"});
+
 /* ---------------- 화면 전환 ---------------- */
-const ROUTES={home:"home",new:"weld",sheet:"weld",parts:"weld",wl:"wl","wl-edit":"wl","wl-stats":"wl","wl-eq":"wl",iqc:"iqc","iqc-edit":"iqc","iqc-list":"iqc","iqc-parts":"iqc"};
-const TITLES={home:"DAON 공정관리 SYSTEM",weld:"용접 파괴검사 체크시트",wl:"작업일보",iqc:"전장품 입고검사"};
+const ROUTES={home:"home",new:"weld",sheet:"weld",parts:"weld",wl:"wl","wl-edit":"wl","wl-stats":"wl","wl-eq":"wl",iqc:"iqc","iqc-edit":"iqc","iqc-list":"iqc","iqc-parts":"iqc","dn-w":"dn","dn-a":"dn","dn-o":"dn"};
+const TITLES={home:"DAON 공정관리 SYSTEM",weld:"용접 파괴검사 체크시트",wl:"작업일보",iqc:"전장품 입고검사",dn:"비가동 관리대장"};
 function route(){
   let v=location.hash.slice(1);if(!(v in ROUTES))v="home";
   if(st.user){const ms=modules();
-    if((ROUTES[v]==="weld"&&!st.role.weld)||(ROUTES[v]==="wl"&&st.role.wl==="none")||(ROUTES[v]==="iqc"&&!st.role.iqc)||(v==="wl-eq"&&!st.admin))v="home";
-    if(v==="home"&&ms.length===1)v={wl:"wl",weld:"new",iqc:"iqc"}[ms[0]];
+    if((ROUTES[v]==="weld"&&!st.role.weld)||(ROUTES[v]==="wl"&&st.role.wl==="none")||(ROUTES[v]==="iqc"&&!st.role.iqc)||(v==="wl-eq"&&!canMaster())||(ROUTES[v]==="dn"&&!canDn()))v="home";
+    if(v==="home"&&ms.length===1)v={wl:"wl",weld:"new",iqc:"iqc",dn:"dn-w"}[ms[0]];
     if(location.hash.slice(1)!==v)history.replaceState(null,"",location.pathname+location.search+"#"+v)}
   if(v==="wl-edit"&&st.role.view){wl.edit=null}
   if(v==="wl-edit"&&!wl.edit){v="wl";history.replaceState(null,"",location.pathname+location.search+"#wl")}
@@ -2883,7 +3157,7 @@ function route(){
   if(v==="iqc-edit"&&!iq.edit){v="iqc";history.replaceState(null,"",location.pathname+location.search+"#iqc")}
   if(v!=="iqc-edit"&&iq.edit&&!iq.saving)iq.edit=null;
   const mod=ROUTES[v];
-  Object.keys(ROUTES).forEach(x=>$("#v-"+x).hidden=x!==v);
+  Object.keys(ROUTES).forEach(x=>{if(ROUTES[x]!=="dn")$("#v-"+x).hidden=x!==v});$("#v-dn").hidden=mod!=="dn";$("#nav-dn").hidden=mod!=="dn";
   $("#nav-weld").hidden=mod!=="weld";$("#nav-wl").hidden=mod!=="wl";$("#nav-iqc").hidden=mod!=="iqc";$("#homeBtn").hidden=mod==="home"||(st.user&&modules().length<=1);
   $("#appTitle").textContent=TITLES[mod];document.title=mod==="home"?BRAND.name:TITLES[mod]+" · "+BRAND.short;$("#appTitle").textContent=mod==="home"?BRAND.short:TITLES[mod];
   const tabV=v==="wl-edit"?"wl":v==="iqc-edit"?"iqc":v;
@@ -2894,6 +3168,7 @@ function route(){
   if(v==="iqc-list"){iqcWatchMonth();renderIqcList()}
   if(v==="iqc-parts")renderIqcParts();
   if(v==="wl"){watchWlDay();renderBoard()}
+  if(mod==="dn"){dn.led=v.slice(3);dnWatch();renderDn()}
   if(v==="wl-stats"&&st.api&&st.user)loadStats();
   window.scrollTo(0,0);
 }
@@ -2901,6 +3176,7 @@ window.addEventListener("hashchange",route);
 function renderAll(){renderLineSelects();renderLines();renderPartSelects();renderSlots();renderParts();renderSheet();renderWlLines();renderBoard();renderEquip();renderStats();renderHomeWeld();renderMenu();renderRoles();renderIqcPick();renderIqcParts();renderIqcList()}
 start();
 </script>
+<dialog id="dnDlg" class="dlg"><div class="hd"><b id="dnd-title"></b><button class="btn small" type="button" id="dnd-close">닫기</button></div><div class="bd" id="dnd-body"></div></dialog>
 <dialog id="wlViewDlg"><div class="hd"><b id="wv-title"></b><button class="btn small" type="button" id="wv-close">닫기</button></div><div class="bd" id="wv-body"></div></dialog>
 </body>
 </html>
