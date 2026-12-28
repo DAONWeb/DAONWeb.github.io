@@ -348,6 +348,12 @@ table.dntab tr[data-dnk]{cursor:pointer}table.dntab tr[data-dnk]:hover td{backgr
 #dn-pend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 #dn-pend .eqcard .meta{white-space:normal}
 .eqcard.s-chg{border-left-color:var(--accent)}
+.dlg .hd .btn{white-space:nowrap;flex:none}
+.dnq .slots{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.slot .na{border:0;border-top:1px solid var(--line);background:transparent;min-height:40px;font-size:13px;font-weight:600;color:var(--muted)}
+.slot .na[aria-pressed="true"]{background:var(--sunk);color:var(--fg)}
+.dnph{display:flex;flex-wrap:wrap;gap:8px}.dnph button{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:4px;display:grid;gap:2px;font-size:12px;font-weight:600;justify-items:center}.dnph img{width:104px;height:78px;object-fit:cover;border-radius:5px;display:block}
+#dnd-big{position:sticky;top:0;z-index:2;background:#0b0f14;border-radius:8px;padding:8px;color:#e6ebf0;font-size:13px;text-align:center;cursor:pointer}#dnd-big[hidden]{display:none}#dnd-big img{max-width:100%;max-height:62vh;display:block;margin:0 auto 6px}
 .pill.info{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
 
 /* ===== 로그인 화면 ===== */
@@ -1238,7 +1244,7 @@ let resetArm=0;
 $("#resetBtn").addEventListener("click",e=>{if(!Object.keys(draft.slots).length)return;if(Date.now()-resetArm>3000){resetArm=Date.now();e.target.textContent="한 번 더 누르면 비움";setTimeout(()=>e.target.textContent="새로 작성",3000);return}newDraft();clearDraft();e.target.textContent="새로 작성";renderSlots()});
 
 /* ---------------- 카메라 (페이지 안에서 직접) ---------------- */
-const cam={stream:null,key:null,single:false,shot:null,wake:null};
+const cam={stream:null,key:null,single:false,shot:null,wake:null,ctx:null}; /* ctx: 비가동 품질확인에서 쓸 때 {label,sub,lines,save,closed} */
 async function ensureStream(){
   if(cam.stream&&cam.stream.active)return cam.stream;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("nocam");
@@ -1247,10 +1253,10 @@ async function ensureStream(){
   try{cam.wake=await navigator.wakeLock.request("screen")}catch(e){}
   return cam.stream;
 }
-function stopCam(){const was=!$("#cam").hidden;if(cam.stream){cam.stream.getTracks().forEach(t=>t.stop());cam.stream=null}$("#camVideo").srcObject=null;if(cam.wake){cam.wake.release().catch(()=>{});cam.wake=null}$("#cam").hidden=true;if(was&&location.hash==="#new")history.replaceState(null,"",location.pathname+location.search+"#new")}
+function stopCam(){const was=!$("#cam").hidden;if(cam.stream){cam.stream.getTracks().forEach(t=>t.stop());cam.stream=null}$("#camVideo").srcObject=null;if(cam.wake){cam.wake.release().catch(()=>{});cam.wake=null}$("#cam").hidden=true;const cx=cam.ctx;cam.ctx=null;if(cx){cam.shot=null;cx.closed()}if(was&&location.hash==="#new")history.replaceState(null,"",location.pathname+location.search+"#new")}
 async function openCam(k,single){
   if(!curPart())return;
-  cam.key=k;cam.single=single;cam.shot=null;
+  cam.ctx=null;cam.key=k;cam.single=single;cam.shot=null;
   $("#cam").hidden=false;liveMode();labelCam();
   try{await ensureStream();$("#camMsg").hidden=true}
   catch(e){
@@ -1260,7 +1266,7 @@ async function openCam(k,single){
     if(!denied){pendingFallback=k;$("#fallbackInput").click()}
   }
 }
-function labelCam(){const keys=slotKeys(),i=keys.indexOf(cam.key);$("#camLabel").textContent=`${slotName(cam.key)}`;$("#camSub").textContent=`${curPart().partNo} · ${i+1}/${keys.length}번째 · ${$("#f-line").value}`}
+function labelCam(){if(cam.ctx){$("#camLabel").textContent=cam.key;$("#camSub").textContent=cam.ctx.sub(cam.key);return}const keys=slotKeys(),i=keys.indexOf(cam.key);$("#camLabel").textContent=`${slotName(cam.key)}`;$("#camSub").textContent=`${curPart().partNo} · ${i+1}/${keys.length}번째 · ${$("#f-line").value}`}
 function liveMode(){$("#camVideo").hidden=false;$("#camShot").hidden=true;$("#camLive").hidden=false;$("#camReview").hidden=true;$("#shutter").disabled=false}
 function reviewMode(url){$("#camShot").src=url;$("#camShot").hidden=false;$("#camVideo").hidden=true;$("#camLive").hidden=true;$("#camReview").hidden=false;["#camRetake","#camNg","#camOk"].forEach(s=>$(s).disabled=false)}
 $("#camClose").addEventListener("click",stopCam);
@@ -1269,7 +1275,7 @@ $("#shutter").addEventListener("click",async()=>{
   const v=$("#camVideo");if(!v.videoWidth){$("#camMsg").textContent="카메라 준비 중입니다. 잠시 후 다시 누르세요.";$("#camMsg").hidden=false;return}
   $("#shutter").disabled=true;
   const at=now();
-  cam.shot=await makeImages(v,v.videoWidth,v.videoHeight,cam.key,at);
+  cam.shot=await makeImages(v,v.videoWidth,v.videoHeight,cam.key,at,cam.ctx);if($("#cam").hidden){cam.shot=null;return}
   cam.shot.at=at;reviewMode(cam.shot.previewUrl);
 });
 $("#camRetake").addEventListener("click",()=>{if(cam.shot)URL.revokeObjectURL(cam.shot.previewUrl);cam.shot=null;liveMode()});
@@ -1279,6 +1285,7 @@ async function commitShot(verdict){
   const sh=cam.shot,k=cam.key;if(!sh)return;
   ["#camRetake","#camNg","#camOk"].forEach(s=>$(s).disabled=true);
   URL.revokeObjectURL(sh.previewUrl);cam.shot=null;
+  if(cam.ctx){const nx=cam.ctx.save(k,sh,verdict,"camera");if(nx){cam.key=nx;labelCam();liveMode()}else stopCam();return}
   // 다음 칸으로 바로 넘어가고 저장은 뒤에서 진행
   const keys=slotKeys(),next=cam.single?null:keys.slice(keys.indexOf(k)+1).find(x=>!draft.slots[x]);
   savePhoto(k,sh,verdict);
@@ -1306,25 +1313,26 @@ async function savePhoto(k,sh,verdict,meta){
   }
 }
 /* 워터마크 넣은 원본(1280px)과 미리보기(240px) 만들기 */
-async function makeImages(src,W0,H0,k,at){
+async function makeImages(src,W0,H0,k,at,ctx){
   const scale=Math.min(1,1280/Math.max(W0,H0)),W=Math.round(W0*scale),H=Math.round(H0*scale);
   const cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");g.drawImage(src,0,0,W,H);
   const p=curPart(),insp=$("#f-inspector").value.trim()||"검사자 미입력";
-  const lines=[`${$("#f-line").value} · ${p.partNo} · ${slotName(k)}`,`${fmtDate(at)} ${fmtTime(at)} (서버시각) · 검사자 ${insp} · 파괴검사`];
+  const lines=ctx?ctx.lines(k,at):[`${$("#f-line").value} · ${p.partNo} · ${slotName(k)}`,`${fmtDate(at)} ${fmtTime(at)} (서버시각) · 검사자 ${insp} · 파괴검사`];
   const fs=Math.max(14,Math.round(Math.min(W,H)*0.042)),lh=fs*1.35,px=fs*0.8,bh=lh*lines.length+fs*0.9;
   g.fillStyle="rgba(0,0,0,0.58)";g.fillRect(0,H-bh,W,bh);g.fillStyle="#ffd34d";g.fillRect(0,H-bh,Math.max(4,fs*0.25),bh);g.textBaseline="top";
   lines.forEach((t,i)=>{g.font=`${i?500:700} ${i?Math.round(fs*0.86):fs}px "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`;g.fillStyle=i?"#e8edf2":"#fff";g.fillText(t,px,H-bh+fs*0.45+i*lh,W-px*2)});
   let q=0.8,blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",q));
   while(blob&&blob.size>850000&&q>0.4){q-=0.15;blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",q))}
-  const tw=240,th=Math.round(H*tw/W),tc=document.createElement("canvas");tc.width=tw;tc.height=th;tc.getContext("2d").drawImage(cv,0,0,tw,th);
+  const tw=ctx?160:240,th=Math.round(H*tw/W),tc=document.createElement("canvas");tc.width=tw;tc.height=th;tc.getContext("2d").drawImage(cv,0,0,tw,th);
   const thumb=tc.toDataURL("image/jpeg",0.7);
   cv.width=cv.height=0;tc.width=tc.height=0;
   return {bytes:new Uint8Array(await blob.arrayBuffer()),thumb,previewUrl:URL.createObjectURL(blob)};
 }
 /* 페이지 안 카메라를 못 쓰는 경우의 대체 경로 (기록에 '카메라 앱'으로 남음) */
-let pendingFallback=null;
+let pendingFallback=null,fallbackCtx=null;
 $("#fallbackInput").addEventListener("change",async e=>{
-  const f=e.target.files&&e.target.files[0],k=pendingFallback;e.target.value="";if(!f||!k)return;
+  const f=e.target.files&&e.target.files[0],k=pendingFallback,cx=fallbackCtx;pendingFallback=null;fallbackCtx=null;e.target.value="";if(!f||!k)return;
+  if(cx){try{const bmp=await createImageBitmap(f,{imageOrientation:"from-image"}),at=now(),sh=await makeImages(bmp,bmp.width,bmp.height,k,at,cx);sh.at=at;if(bmp.close)bmp.close();URL.revokeObjectURL(sh.previewUrl);cx.save(k,sh,"","camera-app");cx.closed()}catch(err){toast("사진을 처리하지 못했습니다. 다시 시도해 주세요")}return}
   try{const bmp=await createImageBitmap(f,{imageOrientation:"from-image",resizeWidth:1280,resizeQuality:"medium"}).catch(()=>createImageBitmap(f));
     const at=now(),sh=await makeImages(bmp,bmp.width,bmp.height,k,at);sh.at=at;if(bmp.close)bmp.close();URL.revokeObjectURL(sh.previewUrl);savePhoto(k,sh,"",{src:"camera-app"})}
   catch(err){setStatus("사진을 처리하지 못했습니다. 다시 시도해 주세요.")}
@@ -3004,7 +3012,7 @@ window.addEventListener("beforeunload",e=>{if(iq.se&&iq.se.dirty){e.preventDefau
    - 품질확인: downchk/{일보ID_비가동ID} (등급 확정, 점검 결과, 직전품, 초품 식별, 확인자) — 관리자·품질확인 권한 계정만
    - 월 검토: dnReview/{대장_월}
    ========================================================= */
-const dn={led:"w",month:"",key:"",logs:[],chks:[],revs:[],uns:[],cur:null,f:null,busy:false,started:false,cfgOn:false};
+const dn={led:"w",month:"",key:"",logs:[],chks:[],revs:[],uns:[],cur:null,f:null,busy:false,started:false,cfgOn:false,drafts:{},shooting:false};
 const DN_ST={open:["ng","정지 중"],wait:["warn","품질확인 대기"],chg:["info","확인 필요"],ng:["ng","NG"],ok:["ok","확인 완료"]};
 const dnLock=()=>st.role.dnQc?"":wlLock();
 function dnStart(){
@@ -3013,7 +3021,7 @@ function dnStart(){
     if(st.role.wl==="none"&&!dn.cfgOn&&st.api.watchWlCfg){dn.cfgOn=true;st.api.watchWlCfg(c=>{wl.cfg=c||{};renderDn()},()=>{})}}
   dnWatch();
 }
-function dnStop(){dn.uns.forEach(u=>u&&u());Object.assign(dn,{uns:[],key:"",logs:[],chks:[],revs:[],started:false,cfgOn:false,month:"",cur:null});const d=$("#dnDlg");if(d.open)d.close()}
+function dnStop(){dn.drafts={};dn.uns.forEach(u=>u&&u());Object.assign(dn,{uns:[],key:"",logs:[],chks:[],revs:[],started:false,cfgOn:false,month:"",cur:null});const d=$("#dnDlg");if(d.open)d.close()}
 function dnWatch(){
   if(!dn.started||!dn.month)return;const lock=dnLock(),key=dn.month+"|"+lock;if(key===dn.key)return;
   dn.uns.forEach(u=>u&&u());dn.key=key;dn.logs=[];dn.chks=[];dn.revs=[];const M=dn.month;
@@ -3048,7 +3056,7 @@ function renderDn(){
   $("#dn-sum").innerHTML=`<span><b>${inLine.length}</b>건</span>`+["open","wait","chg","ng","ok"].map(s=>`<span><b>${n(s)}</b>${DN_ST[s][1]}</span>`).join("");
   const pend=inLine.filter(r=>r.s!=="ok");$("#dn-pendbox").hidden=!pend.length;
   $("#dn-pend").innerHTML=pend.map(r=>`<button type="button" class="eqcard s-${r.s==="open"||r.s==="ng"?"none":r.s==="chg"?"chg":"started"}" data-dnk="${esc(r.k)}"><span class="no"><span>${esc(r.equipNo)} ${L==="o"?"":grTag(dnGrade(r))}</span><span class="pill ${DN_ST[r.s][0]}">${DN_ST[r.s][1]}</span></span><span class="meta">${esc(r.date.slice(5).replace("-","/"))} ${shiftName(r.shift)} · ${esc(r.line)}</span><span class="q">${esc(r.ev.start)}~${esc(r.ev.end||"")}${r.ev.min!=null?` · ${r.ev.min}분`:""}</span><span class="meta">${esc(r.ev.sym||r.ev.label)}</span></button>`).join("");
-  $("#dn-list").innerHTML=rows.length?`<table class="stat dntab"><thead><tr><th>번호</th><th>일자</th><th>설비번호</th><th>시작</th><th>종료</th><th>분</th><th>문제현상</th><th>조치내용</th>${L==="o"?"":"<th>등급</th><th>직전품</th><th>초품 식별</th>"}<th>품질확인</th><th>상태</th></tr></thead><tbody>${rows.map(r=>{const c=r.s==="chg"?null:r.chk;return `<tr data-dnk="${esc(r.k)}" tabindex="0"><td class="mono">${r.no}</td><td>${esc(r.date.slice(5).replace("-","/"))} ${r.shift==="야"?"야":"주"}</td><td class="mono">${esc(r.equipNo)}</td><td class="mono">${esc(r.ev.start)}</td><td class="mono">${esc(r.ev.end||"-")}</td><td>${r.ev.min??"-"}</td><td class="w">${esc(r.ev.sym||"")}<div class="progress" style="font-size:12px">${esc(r.ev.label)}</div></td><td class="w">${esc(r.ev.act||"")}</td>${L==="o"?"":`<td>${grTag(dnGrade(r))}</td><td>${c?esc(c.prev||"-"):""}</td><td>${c&&c.first?"V":""}</td>`}<td>${c?esc(c.byName):""}</td><td><span class="pill ${DN_ST[r.s][0]}">${DN_ST[r.s][1]}</span></td></tr>`}).join("")}</tbody></table>`:`<div class="empty">${inLine.length?"이 상태의 건이 없습니다.":"이 달에 대장에 올라온 비가동이 없습니다."}</div>`;
+  $("#dn-list").innerHTML=rows.length?`<table class="stat dntab"><thead><tr><th>번호</th><th>일자</th><th>설비번호</th><th>시작</th><th>종료</th><th>분</th><th>문제현상</th><th>조치내용</th>${L==="o"?"":"<th>등급</th><th>직전품</th><th>초품 식별</th>"}<th>품질확인</th><th>상태</th></tr></thead><tbody>${rows.map(r=>{const c=r.s==="chg"?null:r.chk,np=Object.keys((c&&c.photos)||{}).length;return `<tr data-dnk="${esc(r.k)}" tabindex="0"><td class="mono">${r.no}</td><td>${esc(r.date.slice(5).replace("-","/"))} ${r.shift==="야"?"야":"주"}</td><td class="mono">${esc(r.equipNo)}</td><td class="mono">${esc(r.ev.start)}</td><td class="mono">${esc(r.ev.end||"-")}</td><td>${r.ev.min??"-"}</td><td class="w">${esc(r.ev.sym||"")}<div class="progress" style="font-size:12px">${esc(r.ev.label)}</div></td><td class="w">${esc(r.ev.act||"")}</td>${L==="o"?"":`<td>${grTag(dnGrade(r))}</td><td>${c?esc(c.prev||"-"):""}</td><td>${c&&c.first?"V":""}</td>`}<td>${c?esc(c.byName)+(np?`<div class="progress" style="font-size:12px">사진 ${np}</div>`:""):""}</td><td><span class="pill ${DN_ST[r.s][0]}">${DN_ST[r.s][1]}</span></td></tr>`}).join("")}</tbody></table>`:`<div class="empty">${inLine.length?"이 상태의 건이 없습니다.":"이 달에 대장에 올라온 비가동이 없습니다."}</div>`;
   /* 월 집계: 대장 제외(짧은 비가동)까지 모두, 종료된 건만 */
   const evs=dn.logs.filter(l=>dnLedOf(l.eqType)===L&&(!F||l.line===F)).flatMap(l=>(l.downs||[]).filter(e=>e.end).map(e=>({e,no:l.equipNo,line:l.line}))),sum=a=>a.reduce((t,x)=>t+(x.e.min||0),0);
   $("#dn-aggnote").textContent=`종료된 비가동 ${evs.length}건 · ${fmtN(sum(evs))}분 (일보에만 남은 짧은 비가동 ${evs.filter(x=>!x.e.led).length}건 포함)`;
@@ -3073,48 +3081,92 @@ const dnName=()=>ls.get("dn.name")||userName();
 function dnDialog(k,fresh){
   const r=dnRows(dn.logs,dn.chks,"").find(x=>x.k===k),dlg=$("#dnDlg");if(!r){if(dlg.open)dlg.close();return}
   dn.cur=k;const e=r.ev,c=r.chk,qc=!!st.role.dnQc;
-  if(fresh)dn.f=null;
+  if(fresh)dn.f=qc&&!r.lost&&e.end&&dn.drafts[k]||null;
   $("#dnd-title").innerHTML=`${esc(r.equipNo)} · ${esc(r.date)} ${shiftName(r.shift)} <span class="pill ${DN_ST[r.s][0]}">${DN_ST[r.s][1]}</span>`;
   const kv=[["대장",DN_LED[r.led]],["작업반 · 작업자",`${r.line} · ${r.worker||"-"}`],["생산품번",r.parts.join(", ")||"-"],["항목",e.label+(e.grade&&e.grade!=="-"?` (${e.grade}등급)`:"")],["비가동 시간",`${e.start} ~ ${e.end||"정지 중"}${e.min!=null?` · ${e.min}분`:""}`],["문제현상",e.sym||"-"],["조치내용",e.act||"-"]];if(r.notes)kv.push(["일보 특이사항",r.notes]);
   let h=`<dl class="dnkv">${kv.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}</dl>`;
   if(r.s==="chg")h+=`<div class="help">${r.lost?"품질확인 뒤 작업일보에서 지워졌거나 대장 기준에서 빠진 건입니다. 위 내용은 확인 당시 기록입니다.":`품질확인 뒤 작업일보가 바뀌었습니다. 확인 당시: ${esc(c.label)} ${esc(c.start)}~${esc(c.end)}. 다시 확인해 주세요.`}</div>`;
-  if(c)h+=`<div class="dnq"><b>품질확인 기록</b><dl class="dnkv">${[["확인",`${c.byName} · ${new Date(c.atMs).toLocaleString("ko-KR")}`],...(c.ledger==="o"?[]:[["확정 등급",c.grade],["직전품 검사",c.prev||"-"],["초품 식별",c.first?"완료":"-"]]),...(c.checks||[]).map(x=>[x.n,x.v]),["비고",c.note||"-"]].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></div>`;
+  if(c)h+=`<div class="dnq"><b>품질확인 기록</b><dl class="dnkv">${[["확인",`${c.byName} · ${new Date(c.atMs).toLocaleString("ko-KR")}`],...(c.ledger==="o"?[]:[["확정 등급",c.grade],["직전품 검사",c.prev||"-"],["초품 식별",c.first?"완료":"-"]]),...(c.checks||[]).map(x=>[x.n,x.v]),["비고",c.note||"-"]].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>${c.photos&&Object.keys(c.photos).length?`<div class="dnph">${dnSlots(c.ledger,c.grade).filter(n=>c.photos[n]).map(n=>`<button type="button" data-qbig="${n}"><img src="${esc(c.photos[n].thumb)}" alt="${n} 사진">${n}</button>`).join("")}</div>`:""}</div>`;
   if(r.lost){if(qc)h+=`<div class="row"><button class="btn" type="button" id="dnd-drop">확인했음, 대장에서 뺌</button></div>`}
   else if(!e.end)h+=`<div class="progress">종료 시각이 저장되면 품질확인을 할 수 있습니다.</div>`;
   else if(qc){if(c&&r.s!=="chg"&&!dn.f)h+=`<div class="row"><button class="btn small" type="button" id="dnd-re">다시 확인</button></div>`;else{if(!dn.f)dnForm(r);h+=dnFormHtml(r)}}
   else if(!c)h+=`<div class="progress">품질 담당의 확인을 기다리고 있습니다.</div>`;
-  $("#dnd-body").innerHTML=h;if(!dlg.open)dlg.showModal();
+  $("#dnd-body").innerHTML=`<div id="dnd-big" hidden></div>`+h;if(!dlg.open)dlg.showModal();
 }
-function dnForm(r){dn.f={grade:r.led==="o"?"-":(r.chk&&r.s!=="chg"?r.chk.grade:r.ev.grade),checks:{},prev:r.chk&&r.s!=="chg"?r.chk.prev:"",first:false,note:r.chk?r.chk.note||"":"",name:dnName(),sig:JSON.stringify(r.ev)};if(r.chk&&r.s!=="chg")(r.chk.checks||[]).forEach(x=>dn.f.checks[x.n]=x.v)}
-const dnChecks=(led,g)=>(DN_CHECKS[led]||{})[g]||[];
-function dnFormHtml(r){const f=dn.f,o=(vs,cur)=>`<option value="">고르세요</option>`+vs.map(v=>`<option${v===cur?" selected":""}>${v}</option>`).join("");
-  const hint=r.ev.code==="repair"?(r.led==="w"?"설비 이상이 있었으면 용입검사, 이상이 없으면 파괴검사를 합니다. 하지 않은 검사는 해당없음으로 고르세요.":r.led==="a"?"설비 이상이 있었으면 직전품 검사, 이상이 없으면 초품 검사를 합니다.":""):"";
-  return `<div class="dnq" id="dnd-form"><b>품질확인 입력</b>${hint?`<div class="progress">${hint}</div>`:""}${r.led==="o"?"":`<div class="fields">
-    <label class="field"><span class="label">등급 확정 (제안 ${esc(r.ev.grade)})</span><select data-q="grade">${["A","B","C"].map(g=>`<option${g===f.grade?" selected":""}>${g}</option>`).join("")}</select></label>
-    ${dnChecks(r.led,f.grade).map(n=>`<label class="field"><span class="label">${n}</span><select data-qc="${n}">${o(["OK","NG","해당없음"],f.checks[n])}</select></label>`).join("")}
-    <label class="field"><span class="label">직전품 검사</span><select data-q="prev">${o(["OK","NG","-"],f.prev)}</select></label></div>
-    <label class="row"><input type="checkbox" data-q="first"${f.first?" checked":""} style="width:22px;height:22px"> 초품 식별 완료</label>`}
+/* 사진 찍는 칸: 점검 항목 + 직전품 검사 (기타설비는 설비 상태 1장) */
+const PREV="직전품 검사";
+const dnChecks=(led,g)=>led==="o"?["설비 상태"]:(DN_CHECKS[led]||{})[g]||[];
+const dnSlots=(led,g)=>dnChecks(led,g).concat(led==="o"?[]:[PREV]);
+const dnMustPhoto=(r,g,n)=>r.led==="o"||(r.led==="a"&&g==="A"&&n===PREV); /* 해당없음을 고를 수 없는 칸 */
+function dnForm(r){const c=r.chk&&r.s!=="chg"?r.chk:null;
+  dn.f={grade:r.led==="o"?"-":(c?c.grade:r.ev.grade),checks:{},photos:{},first:false,note:r.chk?r.chk.note||"":"",name:dnName(),sig:JSON.stringify(r.ev)};
+  if(c){(c.checks||[]).forEach(x=>{if(x.v==="해당없음"||(c.photos||{})[x.n])dn.f.checks[x.n]=x.v});if(r.led!=="o"&&c.prev&&(c.prev==="-"||(c.photos||{})[PREV]))dn.f.checks[PREV]=c.prev==="-"?"해당없음":c.prev;Object.assign(dn.f.photos,JSON.parse(JSON.stringify(c.photos||{})))}
+  dn.drafts[r.k]=dn.f}
+function dnSlotHtml(r,f,n){const p=f.photos[n],v=f.checks[n],na=v==="해당없음";
+  return `<div class="slot ${v==="NG"?"ng":v==="OK"&&p&&!p.pending?"done":""}"><div class="head"><span>${n}</span>${p&&p.pending?`<span class="tag">저장 중</span>`:""}</div>
+    <button type="button" class="shot" data-qshoot="${n}" aria-label="${n} 사진 촬영"${na?" disabled":""}>${p&&!na?`<img src="${p.thumb}" alt="${n} 사진">`:`<span class="cam">${na?"해당없음":camIcon+"눌러서 촬영"}</span>`}</button>
+    <div>${p&&!na?`<div class="verdict"><button type="button" class="ok" data-qv="OK" data-n="${n}" aria-pressed="${v==="OK"}">OK</button><button type="button" class="ng" data-qv="NG" data-n="${n}" aria-pressed="${v==="NG"}">NG</button></div>`:""}${dnMustPhoto(r,f.grade,n)||p&&!na?"":`<button type="button" class="na" style="width:100%" data-qna="${n}" aria-pressed="${na}">${na?"해당없음 취소":"해당없음"}</button>`}</div></div>`}
+function dnFormHtml(r){const f=dn.f;
+  const hint=r.ev.code==="repair"?(r.led==="w"?"설비 이상이 있었으면 용입검사, 이상이 없으면 파괴검사를 합니다. 하지 않은 검사는 해당없음을 누르세요.":r.led==="a"?"설비 이상이 있었으면 직전품 검사, 이상이 없으면 초품 검사를 합니다.":""):"";
+  return `<div class="dnq" id="dnd-form"><b>품질확인 입력</b>${r.led==="o"?"":`<label class="field"><span class="label">등급 확정 (제안 ${esc(r.ev.grade)})</span><select data-q="grade">${["A","B","C"].map(g=>`<option${g===f.grade?" selected":""}>${g}</option>`).join("")}</select></label>`}
+    <div class="progress">칸을 눌러 사진을 찍고 OK 또는 NG를 누르세요. 다시 찍으려면 사진을 누르세요.${hint?" "+hint:""}</div>
+    <div class="slots">${dnSlots(r.led,f.grade).map(n=>dnSlotHtml(r,f,n)).join("")}</div>
+    ${r.led==="o"?"":`<label class="row"><input type="checkbox" data-q="first"${f.first?" checked":""} style="width:22px;height:22px"> 초품 식별 완료</label>`}
     <div class="fields"><label class="field"><span class="label">비고 (NG면 조치 내용)</span><input data-q="note" maxlength="300" value="${esc(f.note)}"></label><label class="field"><span class="label">확인자</span><input data-q="name" maxlength="30" value="${esc(f.name)}"></label></div>
     <div class="err" id="dnd-err"></div><button class="btn primary" type="button" id="dnd-save">품질확인 저장</button></div>`}
+/* 촬영: 파괴검사와 같은 카메라. 모달 창은 카메라보다 위에 뜨므로 찍는 동안 닫았다가 다시 엶 */
+async function dnShoot(r,n){
+  const f=dn.f,k=r.k;if(!st.driveUrl){$("#dnd-err").textContent="사진을 저장할 구글 드라이브가 연결되어 있지 않습니다. 관리자가 파괴검사 › 품번 관리에서 연결하세요";return}
+  const ctx={sub:x=>`${r.equipNo} · ${r.ev.start}~${r.ev.end} · ${r.ev.label}`,
+    lines:(x,at)=>[`${r.line} · ${r.equipNo} · ${x}`,`${fmtDate(at)} ${fmtTime(at)} (서버시각) · 확인자 ${f.name.trim()||"미입력"} · 비가동 품질확인`],
+    save:(x,sh,v,src)=>{f.checks[x]=v||"";dnUpload(r,f,x,sh,src);const ns=dnSlots(r.led,f.grade);return ns.slice(ns.indexOf(x)+1).find(y=>!f.photos[y]&&f.checks[y]!=="해당없음")||null},
+    closed:()=>{dn.shooting=false;if(!$("#v-dn").hidden&&st.user&&dn.drafts[k]===f){dn.f=f;dnDialog(k)}}};
+  try{dn.shooting=true;$("#dnDlg").close();cam.ctx=ctx;cam.key=n;cam.single=false;cam.shot=null;$("#cam").hidden=false;liveMode();labelCam();await ensureStream();$("#camMsg").hidden=true;if($("#cam").hidden)stopCam()}
+  catch(e){const denied=e&&(e.name==="NotAllowedError"||e.name==="SecurityError");stopCam();
+    if(denied){const x=$("#dnd-err");if(x)x.textContent="카메라 권한이 막혀 있습니다. 주소창 왼쪽 자물쇠 > 권한 > 카메라를 '허용'으로 바꾼 뒤 새로고침하세요."}
+    else{pendingFallback=n;fallbackCtx=ctx;$("#fallbackInput").click()}}
+}
+async function dnUpload(r,f,n,sh,src){
+  const p={thumb:sh.thumb,shotAt:sh.at.getTime(),src,pending:true};f.photos[n]=p;const redraw=()=>{const b=dn.f===f&&$("#dnd-form .slots");if(b)b.innerHTML=dnSlots(r.led,f.grade).map(x=>dnSlotHtml(r,f,x)).join("")};redraw();
+  for(let i=0;i<3;i++){try{
+      const sha=await sha256hex(sh.bytes),name=`${r.date}_${r.equipNo}_${r.ev.start.replace(":","")}_${n.replace(/\s/g,"")}_${fmtTime(sh.at).replace(/:/g,"")}`;
+      const j=await driveCall("upload",{data:b64enc(sh.bytes),path:["비가동 품질확인",r.month,DN_LED[r.led]],name,meta:{kind:"downchk",id:r.k,item:n,sha256:sha,shotAt:p.shotAt}});
+      p.driveId=j.id;p.sha256=sha;delete p.pending;redraw();return}
+    catch(e){if(i===2){if(f.photos[n]===p){delete f.photos[n];delete f.checks[n]}redraw();const x=$("#dnd-err"),t=`${n} 사진을 저장하지 못했습니다. 다시 찍어 주세요 (${e&&e.message||e})`;if(x)x.textContent=t;else toast(t)}else await new Promise(z=>setTimeout(z,1500))}}
+}
+let dnBigUrl=null;
+async function dnBig(p,n){const b=$("#dnd-big");if(!b)return;const cap=t=>`${esc(n)} · ${new Date(p.shotAt).toLocaleString("ko-KR")}${p.src==="camera-app"?" · 카메라 앱 촬영 또는 파일":""} · ${t}`;
+  b.innerHTML=`<img src="${esc(p.thumb)}" alt=""><span>${cap("원본 불러오는 중…")}</span>`;b.hidden=false;$("#dnDlg").scrollTop=0;
+  try{const u=await photoBytes(p);if(!b.isConnected||b.hidden)return;if(dnBigUrl)URL.revokeObjectURL(dnBigUrl);dnBigUrl=URL.createObjectURL(new Blob([u],{type:"image/jpeg"}));b.innerHTML=`<img src="${dnBigUrl}" alt="${esc(n)} 원본 사진"><span>${cap("누르면 닫힘")}</span>`}
+  catch(e){if(b.isConnected)b.innerHTML=`<img src="${esc(p.thumb)}" alt=""><span>${cap("원본을 불러오지 못했습니다")}</span>`}}
 $("#dnd-close").addEventListener("click",()=>$("#dnDlg").close());
-$("#dnDlg").addEventListener("close",()=>{dn.cur=null;dn.f=null});
-$("#dnDlg").addEventListener("input",e=>{const t=e.target,f=dn.f;if(!f)return;{const x=$("#dnd-err");if(x)x.textContent=""}if(t.dataset.qc)f.checks[t.dataset.qc]=t.value;else if(t.dataset.q)f[t.dataset.q]=t.type==="checkbox"?t.checked:t.value;if(t.dataset.q==="grade")dnDialog(dn.cur)});
+$("#dnDlg").addEventListener("close",()=>{if(dn.shooting||$("#dnDlg").open)return;dn.cur=null;dn.f=null});
+$("#dnDlg").addEventListener("input",e=>{const t=e.target,f=dn.f;if(!f)return;{const x=$("#dnd-err");if(x)x.textContent=""}if(t.dataset.q)f[t.dataset.q]=t.type==="checkbox"?t.checked:t.value;if(t.dataset.q==="grade")dnDialog(dn.cur)});
 $("#dnDlg").addEventListener("click",async e=>{
   if(e.target.id==="dnDlg"&&!dn.f){e.target.close();return}
-  const r=dn.cur&&dnRows(dn.logs,dn.chks,"").find(x=>x.k===dn.cur);if(!r||!st.role.dnQc||dn.busy)return;
+  const r=dn.cur&&dnRows(dn.logs,dn.chks,"").find(x=>x.k===dn.cur);
+  if(e.target.closest("#dnd-big")){$("#dnd-big").hidden=true;return}
+  const bg=e.target.closest("[data-qbig]");if(bg&&r&&r.chk){dnBig(r.chk.photos[bg.dataset.qbig],bg.dataset.qbig);return}
+  if(r&&st.role.dnQc&&dn.f&&!dn.busy){const a=e.target.closest("[data-qshoot],[data-qv],[data-qna]");if(a){const d=a.dataset;if(d.qshoot){dnShoot(r,d.qshoot);return}if(d.qv)dn.f.checks[d.n]=d.qv;else dn.f.checks[d.qna]=dn.f.checks[d.qna]==="해당없음"?"":"해당없음";$("#dnd-form .slots").innerHTML=dnSlots(r.led,dn.f.grade).map(x=>dnSlotHtml(r,dn.f,x)).join("");$("#dnd-err").textContent="";return}}
+  if(!r||!st.role.dnQc||dn.busy)return;
   if(e.target.id==="dnd-re"){dnForm(r);dnDialog(dn.cur);return}
   if(e.target.id==="dnd-drop"){dn.busy=true;try{const d=Object.assign({},r.chk,{gone:true,by:st.user.uid,goneBy:dnName()});delete d.id;delete d.atMs;await st.api.setDnChk(r.k,d);$("#dnDlg").close();toast("대장에서 뺐습니다")}catch(err){toast("저장하지 못했습니다: "+st.api.errText(err))}dn.busy=false;return}
   if(e.target.id!=="dnd-save"||!dn.f)return;
   const f=dn.f,ev=r.ev,ns=dnChecks(r.led,f.grade),er=t=>{$("#dnd-err").textContent=t};
   if(!f.name.trim())return er("확인자 이름을 입력하세요");
-  if(r.led!=="o"){const m=ns.find(n=>!f.checks[n]);if(m)return er(`${m} 결과를 고르세요`);if(!f.prev)return er("직전품 검사 결과를 고르세요. 안 했으면 -");if(r.led==="a"&&f.grade==="A"&&f.prev==="-")return er("조립 A등급은 직전품 검사가 필요합니다");if(!f.first)return er("초품 식별을 확인하세요")}
-  if(f.sig!==JSON.stringify(ev)){dn.f=null;dnDialog(dn.cur);const x=$("#dnd-err");if(x)x.textContent="입력하는 동안 작업일보가 바뀌었습니다. 위 내용을 다시 보고 입력하세요";return}
-  const checks=ns.map(n=>({n,v:f.checks[n]})),result=checks.some(x=>x.v==="NG")||f.prev==="NG"?"NG":"OK";
+  const sl=dnSlots(r.led,f.grade);
+  for(const n of sl){const v=f.checks[n],p=f.photos[n];if(v==="해당없음"&&!dnMustPhoto(r,f.grade,n))continue;
+    if(!p)return er(`${n} 사진을 찍으세요`+(dnMustPhoto(r,f.grade,n)?"":" (하지 않은 검사는 해당없음)"));if(p.pending)return er(`${n} 사진을 저장하는 중입니다. 잠시 뒤 다시 누르세요`);if(v!=="OK"&&v!=="NG")return er(`${n} OK 또는 NG를 고르세요`)}
+  if(r.led!=="o"&&!sl.some(n=>f.photos[n]&&f.checks[n]!=="해당없음"))return er("사진을 1장 이상 찍으세요");
+  if(r.led!=="o"&&!f.first)return er("초품 식별을 확인하세요");
+  const prev=r.led==="o"?"":f.checks[PREV]==="해당없음"?"-":f.checks[PREV],photos={};sl.forEach(n=>{const p=f.photos[n];if(p&&f.checks[n]!=="해당없음")photos[n]={driveId:p.driveId,sha256:p.sha256||"",thumb:p.thumb,shotAt:p.shotAt,src:p.src}});
+  if(f.sig!==JSON.stringify(ev)){f.sig=JSON.stringify(ev);dnDialog(dn.cur);const x=$("#dnd-err");if(x)x.textContent="입력하는 동안 작업일보가 바뀌었습니다. 위 내용을 다시 보고 저장을 누르세요";return}
+  const checks=ns.map(n=>({n,v:f.checks[n]})),result=checks.some(x=>x.v==="NG")||prev==="NG"?"NG":"OK";
   if(result==="NG"&&!f.note.trim())return er("NG가 있으면 비고에 조치 내용을 적으세요");
-  const hist=((r.chk&&r.chk.hist)||[]).concat(r.chk?[{at:r.chk.atMs,byName:r.chk.byName,grade:r.chk.grade,result:r.chk.result,start:r.chk.start,end:r.chk.end}]:[]).slice(-20);
+  const hist=((r.chk&&r.chk.hist)||[]).concat(r.chk?[{at:r.chk.atMs,byName:r.chk.byName,grade:r.chk.grade,result:r.chk.result,start:r.chk.start,end:r.chk.end,photos:Object.values(r.chk.photos||{}).map(p=>p.driveId)}]:[]).slice(-20);
   dn.busy=true;e.target.disabled=true;ls.set("dn.name",f.name.trim());
-  try{await st.api.setDnChk(r.k,{logId:r.logId,evId:ev.id,ledger:r.led,date:r.date,month:r.month,shift:r.shift,line:r.line,equipNo:r.equipNo,worker:r.worker,parts:r.parts,code:ev.code,label:ev.label,grade0:ev.grade,start:ev.start,end:ev.end,min:ev.min??null,sym:ev.sym,act:ev.act,grade:f.grade,checks,prev:r.led==="o"?"":f.prev,first:!!f.first,note:f.note.trim(),result,hist,gone:false,by:st.user.uid,byName:f.name.trim(),email:st.user.email||""});
-    $("#dnDlg").close();toast(result==="NG"?"NG로 저장했습니다. 조치 뒤 다시 확인하세요":"품질확인을 저장했습니다")}
+  try{await st.api.setDnChk(r.k,{logId:r.logId,evId:ev.id,ledger:r.led,date:r.date,month:r.month,shift:r.shift,line:r.line,equipNo:r.equipNo,worker:r.worker,parts:r.parts,code:ev.code,label:ev.label,grade0:ev.grade,start:ev.start,end:ev.end,min:ev.min??null,sym:ev.sym,act:ev.act,grade:f.grade,checks,photos,prev,first:!!f.first,note:f.note.trim(),result,hist,gone:false,by:st.user.uid,byName:f.name.trim(),email:st.user.email||""});
+    delete dn.drafts[r.k];$("#dnDlg").close();toast(result==="NG"?"NG로 저장했습니다. 조치 뒤 다시 확인하세요":"품질확인을 저장했습니다")}
   catch(err){er("저장하지 못했습니다: "+st.api.errText(err));e.target.disabled=false}
   dn.busy=false;
 });
