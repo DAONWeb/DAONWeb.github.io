@@ -784,6 +784,18 @@ table.iqtab tr.ngrow td{background:color-mix(in srgb,var(--ng-bg) 60%,transparen
       </ul>
       <div id="fx-preview" style="display:grid;gap:8px"></div>
     </div>
+    <div class="panel" id="wlDnClear" hidden>
+      <h2>비가동 기록 일괄 삭제</h2>
+      <div class="progress">잘못 적은 비가동을 기간별로 한꺼번에 지웁니다. <b>일보(품번·LOT·수량·시간)는 그대로</b>이고 비가동 내역과 그 비가동의 품질확인 기록만 지웁니다. 백업 엑셀을 내려받아야 삭제 버튼이 켜지고, 지운 내용은 일보마다 수정 이력으로 남습니다. 지운 비가동은 되살릴 수 없습니다(드라이브의 품질확인 사진 파일은 남음).</div>
+      <div class="fields">
+        <label class="field"><span class="label">시작일</span><input type="date" id="dc-from"></label>
+        <label class="field"><span class="label">종료일</span><input type="date" id="dc-to"></label>
+        <label class="field"><span class="label">작업반</span><select id="dc-line"></select></label>
+        <label class="field"><span class="label">근무</span><select id="dc-shift"><option value="">주·야 전체</option><option value="주">주간</option><option value="야">야간</option></select></label>
+      </div>
+      <div class="row"><button class="btn small" id="dc-load" type="button">조회</button><button class="btn small" id="dc-bak" type="button" disabled>① 백업 엑셀 내려받기</button><button class="btn small danger" id="dc-del" type="button" disabled>② 비가동 삭제</button></div>
+      <div class="progress" id="dc-note"></div>
+    </div>
     <div class="panel" id="wlArchive" hidden>
       <h2>오래된 작업일보 보관 (백업 후 삭제)</h2>
       <div class="progress">저장 공간을 비울 때 씁니다. 고른 기간의 <b>모든 작업반·주야간 일보</b>를 엑셀로 백업한 뒤 웹에서 지웁니다. 기록 보존을 위해 <b>1년이 지난 일보만</b> 지울 수 있고, 백업 파일을 내려받아야 삭제 버튼이 켜집니다. 지운 일보는 되살릴 수 없으니 백업 파일을 꼭 안전한 곳(공유 드라이브 등)에 보관하세요.</div>
@@ -1021,6 +1033,8 @@ async function firebaseApi(cfg){
     watchDnChk:(month,line,cb,err)=>F.onSnapshot(F.query(F.collection(db,"downchk"),...[F.where("month","==",month)].concat(line?[F.where("line","==",line)]:[])),s=>cb(s.docs.map(d=>{const x=d.data();x.id=d.id;x.atMs=x.at?x.at.toMillis():Date.now();delete x.at;return x})),err),
     getDnMonth:async(month,line)=>{const w=f=>[F.where(f,"==",month)].concat(line?[F.where("line","==",line)]:[]);const [a,b]=await Promise.all([F.getDocs(F.query(F.collection(db,"worklogs"),...w("dnMonth"))),F.getDocs(F.query(F.collection(db,"downchk"),...w("month")))]);return{logs:a.docs.map(wlDoc),chks:b.docs.map(d=>{const x=d.data();x.id=d.id;x.atMs=x.at?x.at.toMillis():0;delete x.at;return x})}},
     setDnChk:(id,d)=>F.setDoc(F.doc(db,"downchk",id),Object.assign({},d,{at:F.serverTimestamp()})),
+    getDnChkMonth:async month=>(await F.getDocs(F.query(F.collection(db,"downchk"),F.where("month","==",month)))).docs.map(d=>{const x=d.data();x.id=d.id;delete x.at;return x}),
+    async delDnChkMany(ids){for(let i=0;i<ids.length;i+=400){const b=F.writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(F.doc(db,"downchk",id)));await b.commit()}},
     watchDnReview:(month,cb,err)=>F.onSnapshot(F.query(F.collection(db,"dnReview"),F.where("month","==",month)),s=>cb(s.docs.map(d=>{const x=d.data();x.id=d.id;x.atMs=x.at?x.at.toMillis():Date.now();delete x.at;return x})),err),
     setDnReview:(id,d)=>F.setDoc(F.doc(db,"dnReview",id),Object.assign({},d,{at:F.serverTimestamp()})),
     /* 전장품 입고검사 */
@@ -1695,6 +1709,7 @@ function renderWlLines(){
   const opts=allLines().map(l=>`<option>${esc(l)}</option>`).join("");
   const w=$("#w-line"),pv=w.value||ls.get("wl.line")||"";w.innerHTML=`<option value="">전체 작업반</option>`+opts;w.value=allLines().includes(pv)?pv:"";
   const s=$("#ws-line"),sv=s.value;s.innerHTML=`<option value="">전체 작업반</option>`+opts;s.value=allLines().includes(sv)?sv:"";
+  const dcl=$("#dc-line");if(dcl){const v=dcl.value;dcl.innerHTML=`<option value="">전체 작업반</option>`+opts;dcl.value=allLines().includes(v)?v:""}
   const fx=$("#fx-line");if(fx){const fv=fx.value;fx.innerHTML=`<option value="">전체 작업반</option>`+opts;fx.value=allLines().includes(fv)?fv:""}
   const q=$("#eq-line"),qv=q.value||ls.get("wl.line")||"";q.innerHTML=st.lines.map(l=>`<option>${esc(l)}</option>`).join("");if(st.lines.includes(qv))q.value=qv;
 }
@@ -2315,6 +2330,50 @@ async function fxApply(){if(!fx.plan||!fx.plan.length||fx.busy||!st.admin)return
   catch(e){btn.disabled=false;btn.textContent="다시 반영";toast("반영하지 못했습니다: "+st.api.errText(e)+" — 일부만 반영됐을 수 있으니 다시 내려받아 확인하세요")}
   fx.busy=false}
 
+/* ---------- 비가동 기록 일괄 삭제 (관리자): 조회 → 백업 → 삭제. 일보는 그대로, downs·down·dnMonth만 비우고 그 비가동의 품질확인(downchk)도 삭제 ---------- */
+const dc={logs:null,chks:[],key:"",bakKey:"",arm:0,busy:false};
+const dcHas=l=>(l.downs&&l.downs.length)||downSum({down:logDown(l)})>0;
+function dcInit(){const t=$("#dc-to");if(!t||t.dataset.init)return;t.dataset.init="1";const d=now();t.value=fmtDate(d);$("#dc-from").value=fmtDate(d).slice(0,8)+"01";renderWlLines();
+  ["#dc-from","#dc-to","#dc-line","#dc-shift"].forEach(x=>$(x).addEventListener("change",()=>{dc.logs=null;dc.key="";dc.arm=0;dcRender()}));
+  $("#dc-load").addEventListener("click",dcLoad);$("#dc-bak").addEventListener("click",dcBackup);$("#dc-del").addEventListener("click",dcDelete);dcRender()}
+function dcRender(msg){const n=dc.logs?dc.logs.length:0,ok=n>0,backed=ok&&dc.bakKey===dc.key;
+  $("#dc-bak").disabled=!ok||dc.busy;$("#dc-del").disabled=!backed||dc.busy;$("#dc-del").textContent=dc.arm?`한 번 더 누르면 일보 ${fmtN(n)}건의 비가동 삭제`:"② 비가동 삭제";
+  if(msg!=null){$("#dc-note").textContent=msg;return}
+  if(!dc.logs){$("#dc-note").textContent="기간을 고르고 조회를 누르세요.";return}
+  if(!n){$("#dc-note").textContent="이 조건에 비가동이 적힌 일보가 없습니다.";return}
+  const ev=dc.logs.reduce((a,l)=>a+((l.downs||[]).length),0),mins=dc.logs.reduce((a,l)=>a+downSum({down:logDown(l)}),0);
+  $("#dc-note").textContent=`비가동이 적힌 일보 ${fmtN(n)}건 · 비가동 내역 ${fmtN(ev)}건 · 합계 ${fmtN(mins)}분 · 품질확인 기록 ${fmtN(dc.chks.length)}건`+(backed?" · 백업 완료 → 삭제할 수 있습니다":" · 먼저 백업 엑셀을 내려받으세요")}
+async function dcLoad(){if(!st.admin)return;let f=$("#dc-from").value,t=$("#dc-to").value;if(!f||!t){toast("기간을 고르세요");return}if(f>t){[f,t]=[t,f];$("#dc-from").value=f;$("#dc-to").value=t}
+  if((new Date(t)-new Date(f))/864e5>186){toast("한 번에 6개월까지 처리할 수 있습니다");return}
+  const L=$("#dc-line").value,S=$("#dc-shift").value;dc.busy=true;dc.arm=0;dcRender("불러오는 중…");
+  try{const logs=(await st.api.getWlRange(f,t,"")).filter(l=>(!L||l.line===L)&&(!S||l.shift===S)&&dcHas(l)).sort(byLineEq);
+    const ids=new Set(logs.map(l=>l.id)),months=[...new Set(logs.map(l=>l.date.slice(0,7)))];
+    const chks=(await Promise.all(months.map(m=>st.api.getDnChkMonth(m)))).flat().filter(c=>ids.has(c.logId));
+    dc.logs=logs;dc.chks=chks;dc.key=[f,t,L,S,logs.length].join("|")}
+  catch(e){dc.logs=null;toast("불러오지 못했습니다: "+st.api.errText(e))}
+  dc.busy=false;dcRender()}
+async function dcBackup(){if(!dc.logs||!dc.logs.length)return;if(!window.ExcelJS){toast("엑셀 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도하세요");return}
+  const [f,t,L,S]=dc.key.split("|"),wb=new ExcelJS.Workbook(),thin={style:"thin",color:{argb:"FFB8C0CA"}},box={top:thin,left:thin,bottom:thin,right:thin};
+  const sheet=(name,headers,rows,widths)=>{const ws=wb.addWorksheet(name,{views:[{state:"frozen",ySplit:3}]});ws.getCell(1,1).value=`비가동 백업 ${f} ~ ${t}${L?" · "+L:""}${S?" · "+shiftName(S):""} (${fmtDate(now())} 백업, 삭제 전)`;ws.getCell(1,1).font={bold:true,size:13};ws.columns=widths.map(w=>({width:w}));
+    const hr=ws.getRow(3);headers.forEach((h,i)=>{const c=hr.getCell(i+1);c.value=h;c.font={bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFE8ECF0"}};c.border=box});
+    rows.forEach((r,ri)=>{const row=ws.getRow(4+ri);r.forEach((v,i)=>{const c=row.getCell(i+1);c.value=v;c.border=box})})};
+  const ev=[];dc.logs.forEach(l=>(l.downs||[]).forEach(e=>ev.push([l.date,shiftName(l.shift),l.line,l.equipNo,e.label||e.code||"",e.grade||"",e.start||"",e.end||"",e.min??"",e.sym||"",e.act||""])));
+  sheet("비가동 내역",["작업일자","근무","작업반","설비","항목","등급","시작","종료","시간(분)","문제현상","조치내용"],ev,[11,6,10,12,22,6,7,7,9,36,36]);
+  sheet("비가동 합계",["작업일자","근무","작업반","설비",...DOWN.map(([,l])=>l+"(분)"),"합계(분)"],dc.logs.map(l=>{const D=logDown(l);return [l.date,shiftName(l.shift),l.line,l.equipNo,...DOWN.map(([k])=>D[k]||""),downSum({down:D})]}),[11,6,10,12,...DOWN.map(()=>10),10]);
+  sheet("품질확인",["작업일자","근무","작업반","설비","항목","판정","확인자","비고"],dc.chks.map(c=>[c.date||"",shiftName(c.shift),c.line||"",c.equipNo||"",c.label||c.code||"",c.result||"",c.byName||"",c.note||""]),[11,6,10,12,22,8,10,30]);
+  sheet("원본 데이터",["일보ID","downs(JSON)","down(JSON)"],dc.logs.map(l=>[l.id,JSON.stringify(l.downs||[]),JSON.stringify(l.down||logDown(l))]),[30,100,60]);
+  try{await downloadWb(wb,`비가동_백업_${f}_${t}${L?"_"+L:""}${S?"_"+shiftName(S):""}.xlsx`);dc.bakKey=dc.key;dc.arm=0;dcRender();toast("백업 엑셀을 내려받았습니다. 확인한 뒤 삭제하세요")}catch(e){toast("백업 파일을 만들지 못했습니다: "+(e.message||e))}}
+async function dcDelete(){if(!st.admin||!dc.logs||dc.bakKey!==dc.key||dc.busy)return;
+  if(!dc.arm||Date.now()-dc.arm>5000){dc.arm=Date.now();dcRender();return}
+  const logs=dc.logs,chkIds=dc.chks.map(c=>c.id),at=fmtDate(now())+" "+fmtTime(now()),zero=Object.fromEntries(DOWN.map(([k])=>[k,0]));
+  const list=logs.map(l=>{const n=(l.downs||[]).length,m=downSum({down:logDown(l)});return [l.id,{downs:[],down:zero,dnMonth:"",updatedBy:st.user.uid,updatedByName:userName(),
+    edits:(l.edits||[]).concat([{at,by:(st.user&&st.user.email)||"",via:"비가동 일괄 삭제",changes:[{f:"비가동",from:`${n?n+"건 · ":""}${m}분`,to:""}]}]).slice(-50)}]});
+  dc.busy=true;dc.arm=0;dcRender("삭제 중… 0/"+fmtN(list.length));
+  try{await st.api.updWlMany(list,k=>dcRender(`삭제 중… ${fmtN(k)}/${fmtN(list.length)}`));if(chkIds.length)await st.api.delDnChkMany(chkIds);
+    if(wl.stats){const m=new Map(list);wl.stats=wl.stats.map(x=>m.has(x.id)?Object.assign({},x,m.get(x.id)):x);renderStats()}
+    toast(`일보 ${fmtN(list.length)}건의 비가동을 삭제했습니다`);const msg=`일보 ${fmtN(list.length)}건의 비가동과 품질확인 기록 ${fmtN(chkIds.length)}건을 삭제했습니다. 백업 엑셀을 보관하세요.`;dc.logs=null;dc.key="";dc.bakKey="";dc.busy=false;dcRender(msg)}
+  catch(e){dc.busy=false;toast("삭제 중 오류: "+st.api.errText(e)+" — 다시 조회해 남은 건을 확인하세요");dc.logs=null;dc.key="";dcRender()}}
+
 /* ---------- 오래된 작업일보 보관: 기간 조회 → 백업 엑셀 → 삭제 (관리자, 1년 지난 일보만) ---------- */
 const ar={logs:null,key:"",bakKey:"",arm:0,busy:false};
 function arLimit(){const d=now();d.setFullYear(d.getFullYear()-1);d.setDate(d.getDate()-1);return fmtDate(d)}
@@ -2569,7 +2628,7 @@ $("#eq-tpl").addEventListener("click",async()=>{
 /* ---------- 계정별 권한 (관리자) ---------- */
 function roleText(r){const w=(r.wl==="line"?`작업일보 ${r.line}만`:r.wl==="none"?"작업일보 사용 안 함":"작업일보 전체 반")+(r.wl!=="none"&&r.wlView===true?" (보기 전용)":"")+(r.wl!=="none"&&r.wlMaster===true&&r.wlView!==true?" · 설비·품번 관리":"")+(r.dnQc===true?" · 비가동 품질확인":"")+(r.wl!=="none"&&r.wlShift?` · ${r.wlShift==="야"?"야간":"주간"}만`:"");return `${w} · 파괴검사 ${r.weld===false?"사용 안 함":"사용"} · 입고검사 ${(("iqc" in r)?r.iqc:r.weld)===false?"사용 안 함":"사용"}`}
 function renderRoles(){
-  const box=$("#roleAdmin");if(!box)return;box.hidden=!st.admin;{const a=$("#wlArchive");if(a)a.hidden=!st.admin;arInit();const fx=$("#wlFix");if(fx)fx.hidden=!st.admin;fxInit()}if(!st.admin)return;
+  const box=$("#roleAdmin");if(!box)return;box.hidden=!st.admin;{const a=$("#wlArchive");if(a)a.hidden=!st.admin;arInit();const fx=$("#wlFix");if(fx)fx.hidden=!st.admin;fxInit();const dc=$("#wlDnClear");if(dc)dc.hidden=!st.admin;dcInit()}if(!st.admin)return;
   const sel=$("#r-wl"),pv=sel.value;
   sel.innerHTML=st.lines.map(l=>`<option value="line:${esc(l)}">${esc(l)}만 (작성·현황)</option>`).join("")+`<option value="all">전체 반</option><option value="none">사용 안 함</option>`;
   if([...sel.options].some(o=>o.value===pv))sel.value=pv;
